@@ -98,6 +98,27 @@
         "p50": 303.8,
         "p95": 592.4
       }
+    },
+    {
+      "file": "player_vlm.jsonl",
+      "models": [
+        "mlx-community/Qwen2.5-VL-7B-Instruct-4bit"
+      ],
+      "tracks": [
+        "player"
+      ],
+      "records": 100,
+      "unique_samples": 100,
+      "statuses": {
+        "abstained": 63,
+        "ok": 37
+      },
+      "top_action_counts": {},
+      "player_observations": 885,
+      "latency_ms": {
+        "p50": 13025.6,
+        "p95": 16812.5
+      }
     }
   ],
   "action_disagreement_count": 1,
@@ -107,5 +128,5 @@
       "volleytrack/action_detection_3": "serve"
     }
   },
-  "total_result_records": 400
+  "total_result_records": 500
 }
