@@ -1,0 +1,31 @@
+{
+  "schema": "volleyball-poc-aggregate/1.0",
+  "manifest": "/Users/christopherstorer/github/copilot-worktrees/photo-workflow/storercd-miniature-engine/poc/volleyball/dataset/manifest.json",
+  "sample_count": 100,
+  "candidate_files": [
+    {
+      "file": "player_paddleocr.jsonl",
+      "models": [
+        "player_paddleocr/yolox-s-pp-ocrv5-mobile-1"
+      ],
+      "tracks": [
+        "player"
+      ],
+      "records": 100,
+      "unique_samples": 100,
+      "statuses": {
+        "abstained": 48,
+        "ok": 52
+      },
+      "top_action_counts": {},
+      "player_observations": 940,
+      "latency_ms": {
+        "p50": 612.62,
+        "p95": 1200.69
+      }
+    }
+  ],
+  "action_disagreement_count": 0,
+  "action_disagreements": {},
+  "total_result_records": 100
+}
