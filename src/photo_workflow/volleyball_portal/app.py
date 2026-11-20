@@ -1,0 +1,567 @@
+"""PySide6 review UI for the volleyball POC."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+from collections.abc import Iterable
+from pathlib import Path
+from typing import Any
+
+from PySide6.QtCore import QRect, Qt
+from PySide6.QtGui import QColor, QFont, QPainter, QPixmap
+from PySide6.QtWidgets import (
+    QApplication,
+    QComboBox,
+    QDialog,
+    QFormLayout,
+    QGroupBox,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QMainWindow,
+    QMessageBox,
+    QPlainTextEdit,
+    QPushButton,
+    QScrollArea,
+    QSizePolicy,
+    QSplitter,
+    QVBoxLayout,
+    QWidget,
+)
+
+from photo_workflow.volleyball_portal.data import ACTION_VALUES, CandidateResult, PortalData, Sample
+
+FILTERS = (
+    ("All samples", "all"),
+    ("Disagreement", "disagreement"),
+    ("Low confidence", "low-confidence"),
+    ("Unreviewed", "unreviewed"),
+)
+BOX_COLORS = (
+    QColor("#df3f46"),
+    QColor("#2c7be5"),
+    QColor("#00a88f"),
+    QColor("#d98c00"),
+    QColor("#8d59c1"),
+    QColor("#dd4e9c"),
+)
+
+
+class ImageCanvas(QWidget):
+    """Display a scaled image with normalized candidate bounding boxes."""
+
+    def __init__(self) -> None:
+        """Initialize an empty image canvas."""
+        super().__init__()
+        self.pixmap = QPixmap()
+        self.message = "No preview available"
+        self.boxes: list[tuple[str, list[float], QColor]] = []
+        self.setMinimumSize(520, 420)
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+
+    def set_image(self, path: Path, boxes: Iterable[tuple[str, list[float], QColor]]) -> None:
+        """Load an image and overlay normalized boxes."""
+        self.boxes = list(boxes)
+        self.pixmap = QPixmap(str(path)) if path.is_file() else QPixmap()
+        self.message = "No preview available" if self.pixmap.isNull() else ""
+        self.update()
+
+    def paintEvent(self, event) -> None:
+        """Draw the image and model-provided normalized boxes."""
+        painter = QPainter(self)
+        painter.fillRect(self.rect(), QColor("#20252b"))
+        if self.pixmap.isNull():
+            painter.setPen(QColor("#d8dee6"))
+            painter.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, self.message)
+            return
+        scaled = self.pixmap.scaled(
+            self.size(),
+            Qt.AspectRatioMode.KeepAspectRatio,
+            Qt.TransformationMode.SmoothTransformation,
+        )
+        x = (self.width() - scaled.width()) // 2
+        y = (self.height() - scaled.height()) // 2
+        painter.drawPixmap(x, y, scaled)
+        self._draw_boxes(painter, x, y, scaled.width(), scaled.height())
+
+    def _draw_boxes(self, painter: QPainter, x: int, y: int, width: int, height: int) -> None:
+        """Draw valid four-coordinate boxes and their model labels."""
+        for label, box, color in self.boxes:
+            if len(box) != 4 or not all(0.0 <= coordinate <= 1.0 for coordinate in box):
+                continue
+            left, top, right, bottom = box
+            rectangle = QRect(
+                x + round(left * width),
+                y + round(top * height),
+                round((right - left) * width),
+                round((bottom - top) * height),
+            )
+            if rectangle.width() <= 0 or rectangle.height() <= 0:
+                continue
+            painter.setPen(color)
+            painter.drawRect(rectangle)
+            text_rectangle = painter.boundingRect(rectangle, 0, label)
+            text_rectangle.moveTopLeft(rectangle.topLeft())
+            text_rectangle.adjust(-2, -1, 4, 1)
+            painter.fillRect(text_rectangle, QColor(25, 29, 34, 220))
+            painter.drawText(text_rectangle, Qt.AlignmentFlag.AlignCenter, label)
+
+
+class CandidateCard(QGroupBox):
+    """Compact side-by-side presentation of one candidate result."""
+
+    def __init__(self, model_id: str, result: CandidateResult | None) -> None:
+        """Build a card for an available or missing result."""
+        super().__init__(model_id)
+        self.setMinimumWidth(260)
+        layout = QVBoxLayout(self)
+        text = QLabel(_format_result(result) if result else "No output for this sample")
+        text.setWordWrap(True)
+        text.setTextFormat(Qt.TextFormat.PlainText)
+        text.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        layout.addWidget(text)
+        layout.addStretch()
+
+
+class SummaryDialog(QDialog):
+    """Human-only agreement/confusion summary."""
+
+    def __init__(self, summary: dict[str, Any], parent: QWidget | None = None) -> None:
+        """Build a scrollable summary using the current review state."""
+        super().__init__(parent)
+        self.setWindowTitle("Human review summary")
+        self.resize(760, 620)
+        layout = QVBoxLayout(self)
+        note = QLabel(
+            "Agreement and confusion counts compare candidates with human reviews only. "
+            "Luna is shown separately as a comparison baseline, never ground truth."
+        )
+        note.setWordWrap(True)
+        layout.addWidget(note)
+        view = QPlainTextEdit()
+        view.setReadOnly(True)
+        view.setPlainText(json.dumps(summary, indent=2, sort_keys=True))
+        layout.addWidget(view)
+        close = QPushButton("Close")
+        close.clicked.connect(self.accept)
+        layout.addWidget(close)
+
+
+class VolleyballPortalWindow(QMainWindow):
+    """Main local-only review workflow."""
+
+    def __init__(self, data: PortalData) -> None:
+        """Create the portal from loaded POC data."""
+        super().__init__()
+        self.data = data
+        self.visible_samples = data.samples
+        self.current_index = 0
+        self.setWindowTitle("Volleyball action comparison")
+        self.resize(1500, 900)
+        self._build_ui()
+        self._show_current()
+
+    def _build_ui(self) -> None:
+        central = QWidget()
+        self.setCentralWidget(central)
+        root = QVBoxLayout(central)
+        root.addLayout(self._build_navigation())
+
+        splitter = QSplitter()
+        left = QWidget()
+        left_layout = QVBoxLayout(left)
+        self.canvas = ImageCanvas()
+        left_layout.addWidget(self.canvas, stretch=3)
+        self.cards_area = QScrollArea()
+        self.cards_area.setWidgetResizable(True)
+        self.cards_area.setMinimumHeight(210)
+        self.cards_container = QWidget()
+        self.cards_layout = QHBoxLayout(self.cards_container)
+        self.cards_layout.addStretch()
+        self.cards_area.setWidget(self.cards_container)
+        left_layout.addWidget(self.cards_area, stretch=1)
+        splitter.addWidget(left)
+        splitter.addWidget(self._build_review_panel())
+        splitter.setSizes([1050, 400])
+        root.addWidget(splitter, stretch=1)
+
+        self.status_label = QLabel()
+        self.status_label.setWordWrap(True)
+        root.addWidget(self.status_label)
+
+    def _build_navigation(self) -> QHBoxLayout:
+        layout = QHBoxLayout()
+        self.previous_button = QPushButton("Previous")
+        self.previous_button.clicked.connect(lambda: self._move(-1))
+        self.next_button = QPushButton("Next")
+        self.next_button.clicked.connect(lambda: self._move(1))
+        self.filter_combo = QComboBox()
+        for label, mode in FILTERS:
+            self.filter_combo.addItem(label, mode)
+        self.filter_combo.currentIndexChanged.connect(self._apply_filter)
+        self.position_label = QLabel()
+        self.position_label.setFont(QFont("sans-serif", weight=QFont.Weight.Bold))
+        refresh = QPushButton("Reload files")
+        refresh.clicked.connect(self.reload_files)
+        summary = QPushButton("Summary")
+        summary.clicked.connect(self.show_summary)
+        layout.addWidget(self.filter_combo)
+        layout.addWidget(self.previous_button)
+        layout.addWidget(self.next_button)
+        layout.addWidget(self.position_label)
+        layout.addStretch()
+        layout.addWidget(refresh)
+        layout.addWidget(summary)
+        return layout
+
+    def _build_review_panel(self) -> QWidget:
+        panel = QWidget()
+        panel.setMinimumWidth(340)
+        layout = QVBoxLayout(panel)
+        layout.addWidget(QLabel("Human review (separate from Luna and candidate outputs)"))
+        group = QGroupBox("Selections")
+        form = QFormLayout(group)
+        self.action_input = QComboBox()
+        self.action_input.addItem("")
+        self.action_input.addItems(ACTION_VALUES)
+        self.action_notes_input = QLineEdit()
+        self.primary_player_input = QLineEdit()
+        self.involved_players_input = QLineEdit()
+        self.observed_players_input = QLineEdit()
+        self.ball_input = QComboBox()
+        self.ball_input.addItem("Unknown", None)
+        self.ball_input.addItem("Yes", True)
+        self.ball_input.addItem("No", False)
+        self.team_input = QLineEdit()
+        self.role_input = QLineEdit()
+        self.role_input.setPlaceholderText("player, libero, captain, ...")
+        self.identity_input = QLineEdit()
+        form.addRow("Action", self.action_input)
+        form.addRow("Action notes", self.action_notes_input)
+        form.addRow("Primary player", self.primary_player_input)
+        form.addRow("Involved players", self.involved_players_input)
+        form.addRow("Observed players", self.observed_players_input)
+        form.addRow("Ball in frame", self.ball_input)
+        form.addRow("Team", self.team_input)
+        form.addRow("Libero / role", self.role_input)
+        form.addRow("Identity", self.identity_input)
+        layout.addWidget(group)
+        notes_label = QLabel("Free-form notes")
+        layout.addWidget(notes_label)
+        self.notes_input = QPlainTextEdit()
+        self.notes_input.setMaximumHeight(130)
+        layout.addWidget(self.notes_input)
+        save = QPushButton("Save review")
+        save.clicked.connect(self.save_review)
+        save_next = QPushButton("Save & next")
+        save_next.clicked.connect(self.save_review_and_advance)
+        button_row = QHBoxLayout()
+        button_row.addWidget(save)
+        button_row.addWidget(save_next)
+        layout.addLayout(button_row)
+        layout.addStretch()
+        return panel
+
+    @property
+    def current_sample(self) -> Sample | None:
+        """Currently visible sample."""
+        if not self.visible_samples:
+            return None
+        return self.visible_samples[min(self.current_index, len(self.visible_samples) - 1)]
+
+    def _show_current(self) -> None:
+        sample = self.current_sample
+        self.previous_button.setEnabled(sample is not None and self.current_index > 0)
+        self.next_button.setEnabled(
+            sample is not None and self.current_index < len(self.visible_samples) - 1
+        )
+        if sample is None:
+            self.position_label.setText("No samples match this filter")
+            self.canvas.set_image(Path(), ())
+            self._replace_cards(())
+            return
+        self.position_label.setText(
+            f"{sample.sample_id} · {self.current_index + 1}/{len(self.visible_samples)}"
+        )
+        boxes = _result_boxes(self.data.results.get(sample.sample_id, {}))
+        self.canvas.set_image(sample.preview_path, boxes)
+        cards = [CandidateCard("Luna · comparison baseline (not ground truth)", None)]
+        luna_text = cards[0].findChild(QLabel)
+        if luna_text is not None:
+            luna_text.setText(_format_luna(sample.luna))
+        cards.extend(
+            CandidateCard(model_id, self.data.sample_result(sample.sample_id, model_id))
+            for model_id in self.data.model_ids
+        )
+        self._replace_cards(cards)
+        self._populate_review(sample.sample_id)
+        self._update_status()
+
+    def _replace_cards(self, cards: Iterable[QWidget]) -> None:
+        while self.cards_layout.count():
+            item = self.cards_layout.takeAt(0)
+            widget = item.widget()
+            if widget is not None:
+                widget.deleteLater()
+        for card in cards:
+            self.cards_layout.addWidget(card)
+        self.cards_layout.addStretch()
+
+    def _populate_review(self, sample_id: str) -> None:
+        review = self.data.reviews.get(sample_id, {})
+        _set_combo_text(self.action_input, review.get("action"))
+        self.action_notes_input.setText(str(review.get("action_notes") or ""))
+        self.primary_player_input.setText(str(review.get("primary_player") or ""))
+        self.involved_players_input.setText(_join_values(review.get("involved_players")))
+        self.observed_players_input.setText(_join_values(review.get("observed_players")))
+        self.team_input.setText(str(review.get("team") or ""))
+        self.role_input.setText(str(review.get("role") or ""))
+        self.identity_input.setText(str(review.get("identity") or ""))
+        self.notes_input.setPlainText(str(review.get("notes") or ""))
+        ball = review.get("ball_in_frame")
+        self.ball_input.setCurrentIndex(1 if ball is True else 2 if ball is False else 0)
+
+    def _review_selections(self) -> dict[str, Any]:
+        return {
+            "action": self.action_input.currentText() or None,
+            "action_notes": self.action_notes_input.text().strip(),
+            "primary_player": self.primary_player_input.text().strip() or None,
+            "involved_players": _split_values(self.involved_players_input.text()),
+            "observed_players": _split_values(self.observed_players_input.text()),
+            "ball_in_frame": self.ball_input.currentData(),
+            "team": self.team_input.text().strip(),
+            "role": self.role_input.text().strip(),
+            "identity": self.identity_input.text().strip(),
+            "notes": self.notes_input.toPlainText().strip(),
+        }
+
+    def save_review(self) -> None:
+        """Append the current form as a review event."""
+        sample = self.current_sample
+        if sample is None:
+            return
+        self.data.append_review(sample.sample_id, self._review_selections())
+        self._update_status(saved=True)
+
+    def save_review_and_advance(self) -> None:
+        """Save the current review and move to the next sample."""
+        self.save_review()
+        self._apply_filter()
+        if self.visible_samples and self.current_index < len(self.visible_samples) - 1:
+            self.current_index += 1
+        self._show_current()
+
+    def _move(self, offset: int) -> None:
+        if not self.visible_samples:
+            return
+        self.current_index = max(0, min(self.current_index + offset, len(self.visible_samples) - 1))
+        self._show_current()
+
+    def _apply_filter(self) -> None:
+        sample_id = self.current_sample.sample_id if self.current_sample else None
+        mode = self.filter_combo.currentData()
+        self.visible_samples = self.data.filtered_samples(mode)
+        self.current_index = 0
+        if sample_id:
+            matching = next(
+                (
+                    index
+                    for index, sample in enumerate(self.visible_samples)
+                    if sample.sample_id == sample_id
+                ),
+                0,
+            )
+            self.current_index = matching
+        self._show_current()
+
+    def reload_files(self) -> None:
+        """Reload the manifest, candidate JSONL, and human review append log."""
+        try:
+            self.data = PortalData.load(self.data.root, self.data.asset_root)
+        except (OSError, ValueError) as error:
+            QMessageBox.critical(self, "Reload failed", str(error))
+            return
+        self._apply_filter()
+
+    def show_summary(self) -> None:
+        """Show current human-only agreement and confusion counts."""
+        SummaryDialog(self.data.summary(), self).exec()
+
+    def _update_status(self, *, saved: bool = False) -> None:
+        issue_count = len(self.data.issues)
+        review_count = len(self.data.reviews)
+        prefix = "Review saved. " if saved else ""
+        preview = self.current_sample.preview_path if self.current_sample else None
+        preview_note = " Preview missing." if preview is not None and not preview.is_file() else ""
+        self.status_label.setText(
+            f"{prefix}{review_count} reviewed. {issue_count} input issue(s).{preview_note} "
+            f"Review log: {self.data.reviews_path}"
+        )
+
+
+def _format_luna(luna: dict[str, Any]) -> str:
+    fields = (
+        ("Action", luna.get("action")),
+        ("Action confidence", _format_score(luna.get("confidence_action"))),
+        ("Primary player", luna.get("primary_player")),
+        ("Player confidence", _format_score(luna.get("confidence_primary_player"))),
+        ("Involved", _join_values(luna.get("involved_players"))),
+        ("Observed", _join_values(luna.get("observed_players"))),
+        ("Ball in frame", luna.get("ball_in_frame")),
+    )
+    return "\n".join(f"{label}: {_display(value)}" for label, value in fields)
+
+
+def _format_result(result: CandidateResult) -> str:
+    lines = [f"Track: {result.track}", f"Status: {result.status}"]
+    if result.error:
+        lines.append(f"Error: {result.error}")
+    if result.predictions:
+        lines.append("Action predictions:")
+        lines.extend(
+            f"  {prediction.get('label', '?')} · {_format_score(prediction.get('score'))}"
+            for prediction in result.predictions
+        )
+    if result.players:
+        lines.append(f"Players ({len(result.players)}):")
+        for index, player in enumerate(result.players, start=1):
+            jersey = _jersey_display(player)
+            team = _candidate_display(player.get("team_candidates"), "team")
+            identity = player.get("identity_id")
+            identity_score = _format_score(player.get("identity_score"))
+            lines.append(
+                f"  {index}. jersey={jersey}; team={team}; role={_display(player.get('role'))}; "
+                f"identity={_display(identity)} ({identity_score})"
+            )
+    if not result.predictions and not result.players:
+        lines.append("No predictions returned")
+    lines.append(f"Source: {result.source}")
+    if result.extras:
+        lines.append(f"Extras: {json.dumps(result.extras, ensure_ascii=True, sort_keys=True)}")
+    return "\n".join(lines)
+
+
+def _candidate_display(values: Any, key: str) -> str:
+    if not isinstance(values, list):
+        return "—"
+    items = [
+        f"{item.get(key, '?')} ({_format_score(item.get('score'))})"
+        for item in values
+        if isinstance(item, dict)
+    ]
+    return ", ".join(items) or "—"
+
+
+def _jersey_display(player: dict[str, Any]) -> str:
+    return _candidate_display(player.get("jersey_candidates"), "text")
+
+
+def _result_boxes(
+    results: dict[str, CandidateResult],
+) -> list[tuple[str, list[float], QColor]]:
+    boxes: list[tuple[str, list[float], QColor]] = []
+    for index, (model_id, result) in enumerate(sorted(results.items())):
+        color = BOX_COLORS[index % len(BOX_COLORS)]
+        for prediction in result.predictions:
+            box = _valid_box(prediction.get("bbox_norm"))
+            if box:
+                boxes.append((f"{model_id}: {prediction.get('label', 'action')}", box, color))
+        for player in result.players:
+            box = _valid_box(player.get("bbox_norm"))
+            if box:
+                boxes.append((f"{model_id}: player", box, color))
+    return boxes
+
+
+def _valid_box(value: Any) -> list[float] | None:
+    if not isinstance(value, list) or len(value) != 4:
+        return None
+    try:
+        box = [float(item) for item in value]
+    except (TypeError, ValueError):
+        return None
+    if not all(0.0 <= item <= 1.0 for item in box):
+        return None
+    return box
+
+
+def _format_score(value: Any) -> str:
+    try:
+        return f"{float(value):.2f}"
+    except (TypeError, ValueError):
+        return "—"
+
+
+def _display(value: Any) -> str:
+    if value is None or value == "":
+        return "—"
+    return str(value)
+
+
+def _join_values(value: Any) -> str:
+    if not isinstance(value, (list, tuple)):
+        return str(value) if value not in (None, "") else ""
+    return ", ".join(str(item) for item in value)
+
+
+def _split_values(value: str) -> list[str]:
+    return [item.strip() for item in value.split(",") if item.strip()]
+
+
+def _set_combo_text(combo: QComboBox, value: Any) -> None:
+    index = combo.findText(str(value)) if value else -1
+    combo.setCurrentIndex(max(index, 0))
+
+
+def build_parser() -> argparse.ArgumentParser:
+    """
+    Build the command-line parser for the portal.
+
+    Returns:
+        Configured argument parser.
+    """
+    parser = argparse.ArgumentParser(description="Review volleyball POC model outputs locally.")
+    parser.add_argument(
+        "--root",
+        type=Path,
+        default=Path("poc/volleyball"),
+        help="Directory containing dataset/manifest.json and results/*.jsonl",
+    )
+    parser.add_argument(
+        "--asset-root",
+        type=Path,
+        help=(
+            "Optional POC root supplying ignored dataset/previews; relative preview paths "
+            "are resolved beneath it. Defaults to PHOTO_WORKFLOW_VOLLEYBALL_ASSET_ROOT."
+        ),
+    )
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    """
+    Launch the local volleyball portal.
+
+    Returns:
+        Process exit code.
+    """
+    arguments = build_parser().parse_args(argv)
+    asset_root = arguments.asset_root
+    if asset_root is None and os.environ.get("PHOTO_WORKFLOW_VOLLEYBALL_ASSET_ROOT"):
+        asset_root = Path(os.environ["PHOTO_WORKFLOW_VOLLEYBALL_ASSET_ROOT"])
+    try:
+        data = PortalData.load(arguments.root, asset_root)
+    except (OSError, ValueError) as error:
+        print(f"Unable to load portal: {error}", file=sys.stderr)
+        return 2
+    app = QApplication.instance() or QApplication([])
+    window = VolleyballPortalWindow(data)
+    window.show()
+    return app.exec()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

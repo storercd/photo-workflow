@@ -34,6 +34,7 @@ photo-workflow-install-font = "photo_workflow.video_notes:install_font_main"
 photo-workflow-editor = "photo_workflow.editor.app:main"
 photo-workflow-crop = "photo_workflow.editor.app:main"  # legacy alias
 photo-workflow-dashboard = "photo_workflow.dashboard.app:main"
+photo-workflow-volleyball-portal = "photo_workflow.volleyball_portal.app:main"
 
 [project.optional-dependencies]
 dev = [

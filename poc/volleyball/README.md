@@ -106,6 +106,51 @@ Player observations use:
 Runs should preserve uncertainty and abstain instead of inventing a value.
 Human review is stored separately from model output and from Luna tags.
 
+## Local comparison portal
+
+Launch the review UI from the repository root:
+
+```bash
+uv run photo-workflow-volleyball-portal --root poc/volleyball
+```
+
+If previews were generated in another worktree, point the portal at that POC
+root without copying them:
+
+```bash
+uv run photo-workflow-volleyball-portal \
+  --root poc/volleyball \
+  --asset-root /path/to/other-worktree/poc/volleyball
+```
+
+`PHOTO_WORKFLOW_VOLLEYBALL_ASSET_ROOT` provides the same override. Relative
+manifest preview paths resolve beneath the asset root's `dataset/` directory.
+
+The portal discovers every `results/*.jsonl` file, regardless of file or model
+name, and tolerates malformed lines, absent samples, partial predictions,
+abstentions, and explicit model errors. Expected candidate files include
+`action_yolo.jsonl`, `action_siglip.jsonl`, `action_vlm.jsonl`,
+`player_parseq.jsonl`, `player_paddleocr.jsonl`, and `player_vlm.jsonl`, but
+that list is not required. Missing previews are shown as an empty image panel;
+build_dataset.py can recreate the ignored previews when the archive is mounted.
+
+Review fields cover action and action notes, primary/involved/observed players,
+ball presence, team, libero/role, identity, and free-form notes. Reviews are
+appended as complete events to ignored `dataset/reviews.jsonl`; the latest
+event for each sample is displayed and used for evaluation. This log does not
+modify RAW files, XMP sidecars, Luna data, or candidate output.
+
+Navigation filters include all samples, candidate disagreement, low confidence
+(below 0.60), and unreviewed images. The summary reports model agreement and
+confusion against human reviews only. It also offers an optional Luna
+comparison explicitly labeled as a baseline, not ground truth.
+
+Run the focused tests with:
+
+```bash
+uv run pytest tests/volleyball_portal
+```
+
 ## Model and dataset provenance
 
 - Luna V1: `docs/photo-action-tagging-v1.md`
