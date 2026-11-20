@@ -1,12 +1,20 @@
 """Exercise crop selection and abstention without loading weights."""
 
+import importlib.util
 import json
 import unittest
+from pathlib import Path
 from types import SimpleNamespace
 
 from PIL import Image
 
-from poc.volleyball.candidates.player_vlm.run import inspect_image, parse
+module_path = Path(__file__).with_name("run.py")
+module_spec = importlib.util.spec_from_file_location("player_vlm_run", module_path)
+assert module_spec is not None and module_spec.loader is not None
+player_vlm_run = importlib.util.module_from_spec(module_spec)
+module_spec.loader.exec_module(player_vlm_run)
+inspect_image = player_vlm_run.inspect_image
+parse = player_vlm_run.parse
 
 
 def _reply(**overrides):
