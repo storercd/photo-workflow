@@ -1,0 +1,60 @@
+"""Exercise crop selection and abstention without loading weights."""
+
+import json
+import unittest
+from types import SimpleNamespace
+
+from PIL import Image
+
+from poc.volleyball.candidates.player_vlm.run import inspect_image, parse
+
+
+def _reply(**overrides):
+    return json.dumps({
+        "jersey": [{"text": "07", "score": 0.9}],
+        "region": "back",
+        "color": "white",
+        "teams": [{"team": "home", "score": 0.8}],
+        "role": "libero",
+        "evidence": "Two dark digits on white back",
+        **overrides,
+    })
+
+
+class PlayerReaderTests(unittest.TestCase):
+    """Test normalization, identity abstention, and error reporting."""
+
+    def test_explicit_legibility_and_libero_gate(self):
+        """Retain leading zeroes, but only corroborated team and libero claims."""
+        jerseys, teams, role, evidence = parse(_reply(), {})
+        assert jerseys == [{"text": "07", "score": 0.9}]
+        assert not teams and role == "unknown" and evidence["model_role_claim"] == "libero"
+        hints = {"home": {"libero_colors": ["White"]}}
+        assert parse(_reply(), hints)[1:3] == ([{"team": "home", "score": 0.8}], "libero")
+        hints["away"] = {"colors": ["white"]}
+        assert parse(_reply(), hints)[2] == "unknown"
+        assert not parse(_reply(region="unknown"), hints)[0]
+        assert not parse(_reply(role="non_player"), hints)[0]
+
+    def test_invalid_transcription_is_not_coerced(self):
+        """Reject guesses outside the exact-digit contract."""
+        for value in ("7?", "ABC", "123", "７", 7):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                parse(_reply(jersey=[{"text": value, "score": 0.9}]), {})
+
+    def test_crop_budget_and_raw_error(self):
+        """Keep valid detections and malformed output without assigning identity."""
+        detections = SimpleNamespace(
+            xyxy=[(10, 10, 100, 100), (-10, 0, 250, 280), (10, 10, 300, 300)],
+            confidence=[0.99, 0.9, 0.99],
+            class_id=[1, 1, 37],
+        )
+        detector = SimpleNamespace(predict=lambda *a, **k: detections)
+        status, players, error = inspect_image(
+            Image.new("RGB", (300, 300)), detector, lambda *a: "{broken", {}, 1
+        )
+        assert status == "error" and error
+        assert len(players) == 2 and players[0]["bbox_norm"][0] == 0
+        assert players[0]["evidence"]["raw_output"] == "{broken"
+        assert players[1]["evidence"]["ocr_status"] == "crop_budget"
+        assert all(p["identity_id"] is None for p in players)
