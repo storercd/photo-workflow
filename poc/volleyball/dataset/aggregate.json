@@ -48,9 +48,29 @@
         "p50": 612.62,
         "p95": 1200.69
       }
+    },
+    {
+      "file": "player_parseq.jsonl",
+      "models": [
+        "player-parseq/rtdetrv2-vitpose-parseq-tiny-dinov2"
+      ],
+      "tracks": [
+        "player"
+      ],
+      "records": 100,
+      "unique_samples": 100,
+      "statuses": {
+        "ok": 100
+      },
+      "top_action_counts": {},
+      "player_observations": 999,
+      "latency_ms": {
+        "p50": 303.8,
+        "p95": 592.4
+      }
     }
   ],
   "action_disagreement_count": 0,
   "action_disagreements": {},
-  "total_result_records": 200
+  "total_result_records": 300
 }
