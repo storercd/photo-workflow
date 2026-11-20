@@ -4,6 +4,31 @@
   "sample_count": 100,
   "candidate_files": [
     {
+      "file": "action_yolo.jsonl",
+      "models": [
+        "volleytrack/action_detection_3"
+      ],
+      "tracks": [
+        "action"
+      ],
+      "records": 100,
+      "unique_samples": 100,
+      "statuses": {
+        "abstained": 97,
+        "ok": 3
+      },
+      "top_action_counts": {
+        "none": 97,
+        "attack": 1,
+        "serve": 2
+      },
+      "player_observations": 0,
+      "latency_ms": {
+        "p50": 199.899,
+        "p95": 261.744
+      }
+    },
+    {
       "file": "player_paddleocr.jsonl",
       "models": [
         "player_paddleocr/yolox-s-pp-ocrv5-mobile-1"
@@ -27,5 +52,5 @@
   ],
   "action_disagreement_count": 0,
   "action_disagreements": {},
-  "total_result_records": 100
+  "total_result_records": 200
 }
