@@ -147,8 +147,13 @@ root is omitted, it uses the configured `workflow.camera_root`.
 
 ### Import action tags
 
-Import photo action label JSON files into the `.xmp` sidecars of the matching
-RAW files:
+The existing external-process workflow is defined as
+[Photo Action Tagging V1](docs/photo-action-tagging-v1.md). `photo-workflow`
+imports the JSON results but does not currently analyze photos or assign these
+tags itself.
+
+Import a V1 photo action label JSON file into the `.xmp` sidecars of the
+matching RAW files:
 
 ```bash
 uv run photo-workflow-import-action-tags labels-evcc-edmonds-2026-11-04.json

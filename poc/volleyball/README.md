@@ -1,0 +1,137 @@
+# Volleyball identification POC
+
+This POC compares local, freely downloadable model candidates on the same
+100-image sample. Luna V1 labels are sampling aids and comparison inputs, not
+ground truth. Human review in the comparison portal is the primary evaluation
+truth.
+
+## Dataset
+
+Build or reproduce the deterministic sample with:
+
+```bash
+uv run python poc/volleyball/build_dataset.py \
+  --labels /Users/christopherstorer/Downloads/photo-action-tagging-v1/labels \
+  --archive-root /Volumes/photo-archive
+```
+
+The committed manifest selects 100 unique RAW photos, using seed `20261119`.
+Selection is proportional across Luna's eleven action values and round-robin
+across the seven games. It currently covers 85 photos with at least one player
+label. Generated embedded previews and run results are intentionally ignored
+by git.
+
+## Action candidates
+
+The initial research shortlist is:
+
+1. A volleyball-specific YOLO11 action detector, starting with the
+   DL-Volleyball-Analysis five-action weights or an equivalent model trained
+   from the cited public Roboflow data.
+2. SigLIP 2 zero-shot classification, then a few-shot linear head using
+   human-reviewed crops.
+3. Qwen2.5-VL-7B constrained to the V1 volleyball taxonomy and JSON output.
+
+YOLO11 has the strongest direct volleyball evidence and supplies per-player
+boxes. SigLIP 2 is the permissively licensed, fast score-vector baseline.
+Qwen2.5-VL is the expensive, general-purpose adjudicator for ambiguous frames.
+
+Single-image action labels are `serve`, `pass`, `set`, `attack`, `dig`, `block`,
+`tip`, `reset`, `celebration`, `huddle`, and `crowd`, from V1. Individual models
+may preserve their native labels and scores and map into this taxonomy.
+
+## Player candidates
+
+The initial research shortlist is:
+
+1. Person detection plus game-color/team assignment, legibility-gated PARSeq
+   jersey OCR, and OSNet-style appearance embeddings for cross-image continuity.
+2. The same detection/team layer with digit-constrained PaddleOCR, providing a
+   simple no-training baseline.
+3. A VLM-assisted reader for low-confidence or occluded jersey crops, with
+   explicit roster and team/libero hints.
+
+The jersey-number problem is separate from the identity problem. A confident
+number plus team/roster is a strong identity anchor; a numberless frame can
+only be associated through appearance continuity and must retain lower
+confidence. A libero needs a separate contrasting-color rule and must not be
+excluded from team assignment.
+
+## Common output
+
+Each candidate writes one JSON object per sample to an isolated JSONL file in
+`poc/volleyball/results/`. The core schema is:
+
+```json
+{
+  "schema": "volleyball-poc-result/1.0",
+  "sample_id": "vb-001",
+  "track": "action",
+  "model_id": "candidate/model-version",
+  "status": "ok",
+  "latency_ms": 12.3,
+  "predictions": [
+    {
+      "label": "attack",
+      "score": 0.91,
+      "bbox_norm": [0.2, 0.1, 0.8, 0.9]
+    }
+  ],
+  "players": [],
+  "extras": {},
+  "error": null
+}
+```
+
+`status` is `ok`, `no_subject`, `abstained`, or `error`. Candidate-native
+scores are allowed when `extras.score_semantics` explains them. Model weights,
+revision, license, runtime, prompt version, and relevant preprocessing belong
+in `extras.provenance`.
+
+Player observations use:
+
+```json
+{
+  "bbox_norm": [0.2, 0.1, 0.8, 0.9],
+  "detector_confidence": 0.94,
+  "jersey_candidates": [{"text": "7", "score": 0.83}],
+  "team_candidates": [{"team": "home", "score": 0.88}],
+  "role": "player",
+  "identity_id": "home-7",
+  "identity_score": 0.83,
+  "evidence": {}
+}
+```
+
+Runs should preserve uncertainty and abstain instead of inventing a value.
+Human review is stored separately from model output and from Luna tags.
+
+## Model and dataset provenance
+
+- Luna V1: `docs/photo-action-tagging-v1.md`
+- DL-Volleyball-Analysis:
+  <https://github.com/DL-Volleyball-Analysis/volleyball-analysis>
+- Roboflow volleyball actions:
+  <https://universe.roboflow.com/current-sb7yp/volley-ball-actions>
+- Roboflow volleyball dataset:
+  <https://universe.roboflow.com/subobjecttraining/volleyball_dataset-djjkn>
+- CVPR volleyball dataset:
+  <https://github.com/mostafa-saad/deep-activity-rec>
+- SigLIP 2:
+  <https://huggingface.co/google/siglip2-base-patch16-224>
+- OpenCLIP fallback:
+  <https://github.com/mlfoundations/open_clip>
+- Qwen2.5-VL:
+  <https://huggingface.co/Qwen/Qwen2.5-VL-7B-Instruct>
+- Jersey-number pipeline:
+  <https://github.com/mkoshkina/jersey-number-pipeline>
+- PARSeq:
+  <https://github.com/baudm/parseq>
+- PaddleOCR:
+  <https://github.com/PaddlePaddle/PaddleOCR>
+- OSNet/deep-person-reid:
+  <https://github.com/KaiyangZhou/deep-person-reid>
+
+Licenses, weight accessibility, exact performance, and Apple MPS behavior are
+acceptance checks in each implementation session, not assumptions from the
+initial scan.
