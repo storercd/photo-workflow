@@ -1,10 +1,9 @@
 import hashlib
+import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
-import unittest
 
 import numpy as np
-
 from evidence import jersey_candidates, link_identities, parse_config, team_candidates
 from run import read_preview
 

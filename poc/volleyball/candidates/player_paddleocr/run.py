@@ -1,18 +1,23 @@
 """Benchmark person detection and jersey OCR on the shared preview manifest."""
 
 import argparse
-from collections import Counter
 import hashlib
 import importlib.metadata
 import json
-from pathlib import Path
 import platform
 import time
+from collections import Counter
+from pathlib import Path
 
 import cv2
 import numpy as np
-
-from evidence import appearance_embedding, jersey_candidates, link_identities, parse_config, team_candidates
+from evidence import (
+    appearance_embedding,
+    jersey_candidates,
+    link_identities,
+    parse_config,
+    team_candidates,
+)
 from models import OCR_MODELS, YOLO_SHA, YOLO_URL, JerseyOCR, PersonDetector, prepare_models
 
 ROOT = Path(__file__).resolve().parents[2]

@@ -59,10 +59,10 @@ def torso_box(box: list[float], points: dict[int, tuple[float, float, float]]) -
         top, bottom = min(p[1] for p in xy), max(p[1] for p in xy)
         if right - left >= 8 and bottom - top >= 8:
             pad_x, pad_y = (right - left) * 0.12, (bottom - top) * 0.08
-            return [int(max(x1, left-pad_x)), int(max(y1, top-pad_y)),
-                    int(min(x2, right+pad_x)), int(min(y2, bottom+pad_y))], "pose"
-    return [int(x1 + .15*(x2-x1)), int(y1 + .18*(y2-y1)),
-            int(x2 - .15*(x2-x1)), int(y1 + .62*(y2-y1))], "box_fallback"
+            return [int(max(x1, left - pad_x)), int(max(y1, top - pad_y)),
+                    int(min(x2, right + pad_x)), int(min(y2, bottom + pad_y))], "pose"
+    return [int(x1 + .15 * (x2 - x1)), int(y1 + .18 * (y2 - y1)),
+            int(x2 - .15 * (x2 - x1)), int(y1 + .62 * (y2 - y1))], "box_fallback"
 
 
 def legibility(image: Image.Image) -> dict:
@@ -86,8 +86,8 @@ def team_evidence(image: Image.Image, game: dict | None) -> tuple[list, str | No
     for team, data in game["teams"].items():
         for kind, role in (("jersey_colors", "player"), ("libero_colors", "libero")):
             for color in data.get(kind, []):
-                target = np.array([int(color[i:i+2], 16) for i in (1, 3, 5)])
-                distance = float(np.linalg.norm(median-target) / math.sqrt(3*255**2))
+                target = np.array([int(color[i:i + 2], 16) for i in (1, 3, 5)])
+                distance = float(np.linalg.norm(median - target) / math.sqrt(3 * 255**2))
                 matches.append((distance, team, role, color))
     matches.sort()
     evidence["color_matches"] = [
@@ -102,7 +102,7 @@ def team_evidence(image: Image.Image, game: dict | None) -> tuple[list, str | No
     accepted = best[0] <= .20 and (margin is None or margin >= .06)
     evidence["accepted"] = accepted
     evidence["margin"] = None if margin is None else round(margin, 4)
-    return ([{"team": best[1], "score": round(1-best[0], 4)}] if accepted else []), (
+    return ([{"team": best[1], "score": round(1 - best[0], 4)}] if accepted else []), (
         best[2] if accepted else None), evidence
 
 
@@ -144,7 +144,12 @@ class Models:
     def __init__(self, source: Path, device: str):
         import scipy  # noqa: F401 - ViTPose's image processor requires SciPy.
         import torch
-        from transformers import AutoImageProcessor, AutoModel, RTDetrV2ForObjectDetection, VitPoseForPoseEstimation
+        from transformers import (
+            AutoImageProcessor,
+            AutoModel,
+            RTDetrV2ForObjectDetection,
+            VitPoseForPoseEstimation,
+        )
 
         sys.path.insert(0, str(source))
         from strhub.models.utils import create_model
@@ -185,15 +190,15 @@ class Models:
                     continue
                 x1, y1, x2, y2 = [float(v) for v in box]
                 box = [max(0., x1), max(0., y1), min(float(image.width), x2), min(float(image.height), y2)]
-                if box[2]-box[0] >= 16 and box[3]-box[1] >= 32:
+                if box[2] - box[0] >= 16 and box[3] - box[1] >= 32:
                     boxes.append(box)
                     scores.append(float(score))
             if not boxes:
                 return [], []
-            coco = np.array([[x1, y1, x2-x1, y2-y1] for x1, y1, x2, y2 in boxes])
+            coco = np.array([[x1, y1, x2 - x1, y2 - y1] for x1, y1, x2, y2 in boxes])
             poses = []
             for start in range(0, len(boxes), 16):
-                subset = coco[start:start+16]
+                subset = coco[start:start + 16]
                 inputs = self.pose_processor(image, boxes=[subset], return_tensors="pt").to(self.device)
                 dataset_index = torch.zeros(len(subset), dtype=torch.long, device=self.device)
                 result = self.pose_processor.post_process_pose_estimation(
@@ -211,8 +216,8 @@ class Models:
                 gate = legibility(crop)
                 teams, role, colors = team_evidence(crop, game)
                 players.append({
-                    "bbox_norm": [round(box[0]/image.width, 6), round(box[1]/image.height, 6),
-                                  round(box[2]/image.width, 6), round(box[3]/image.height, 6)],
+                    "bbox_norm": [round(box[0] / image.width, 6), round(box[1] / image.height, 6),
+                                  round(box[2] / image.width, 6), round(box[3] / image.height, 6)],
                     "detector_confidence": round(score, 4), "jersey_candidates": [],
                     "team_candidates": teams, "role": role, "identity_id": None, "identity_score": None,
                     "evidence": {"torso_box_pixels": crop_box, "torso_method": crop_method,
@@ -224,7 +229,7 @@ class Models:
             transform = transforms.Compose([transforms.Resize((32, 128)), transforms.ToTensor(),
                                             transforms.Normalize(.5, .5)])
             for start in range(0, len(eligible), 32):
-                batch = eligible[start:start+32]
+                batch = eligible[start:start + 32]
                 pixels = torch.stack([transform(crop) for _, crop in batch]).to(self.device)
                 probs = self.ocr(pixels).softmax(-1)
                 texts, confidence = self.ocr.tokenizer.decode(probs)
@@ -239,7 +244,7 @@ class Models:
                             players[idx]["evidence"]["roster_name"] = name
             vectors = []
             for start in range(0, len(crops), 16):
-                inputs = self.embed_processor(images=crops[start:start+16], return_tensors="pt").to(self.device)
+                inputs = self.embed_processor(images=crops[start:start + 16], return_tensors="pt").to(self.device)
                 features = self.embedder(**inputs).last_hidden_state[:, 0]
                 features = torch.nn.functional.normalize(features, dim=1)
                 vectors.extend(features.cpu().numpy())
@@ -294,7 +299,7 @@ def main() -> None:
         except Exception as exc:
             row["status"] = "error"
             row["error"] = {"type": type(exc).__name__, "message": str(exc)}
-        row["latency_ms"] = round((time.monotonic()-started)*1000, 1)
+        row["latency_ms"] = round((time.monotonic() - started) * 1000, 1)
         records.append(row)
         with args.output.open("a") as stream:
             stream.write(json.dumps(row, allow_nan=False) + "\n")

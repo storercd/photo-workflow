@@ -1,7 +1,7 @@
 """Jersey, palette, and conservative within-game appearance evidence."""
 
-from collections import Counter, defaultdict
 import re
+from collections import Counter, defaultdict
 
 import cv2
 import numpy as np

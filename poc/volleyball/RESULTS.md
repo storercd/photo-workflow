@@ -1,0 +1,77 @@
+# Volleyball POC results
+
+## Scope
+
+Six local/free-model candidate runs completed on the same reproducible 100-image
+sample. The sample is stratified across Luna V1's eleven action values and seven
+volleyball games. Luna labels were used for sampling and comparison only, never
+as training data or ground truth.
+
+The machine was an Apple M3 Pro with 36 GiB unified memory. Model-specific setup,
+licenses, prompts, weights, checksums, and commands are documented in each
+candidate's `README.md`.
+
+## Action identification
+
+| Candidate | Valid rows | Accepted | Top/accepted labels matching Luna | Median latency | Assessment |
+| --- | ---: | ---: | ---: | ---: | --- |
+| SigLIP 2 | 100 | 0 (uncalibrated) | 28/100 raw top labels | 33.7 ms | Excellent local throughput and score vectors, but the zero-shot margin is not independently calibrated. |
+| Qwen2.5-VL 7B MLX | 100 | 31 | 15/31 | 16.26 s | Useful as a slow second opinion. Strict output validation rejected 63 records, mostly a native bounding-box key mismatch; this is a contract/prompt issue, not necessarily an action-quality measurement. |
+| VolleyTrack YOLO | 100 | 3 | 1/3 | 199.9 ms | Current public checkpoint is not viable as a primary tagger on these photos: 97 abstentions and only 3 detections. Publicly advertised original YOLO11 weights were unavailable. |
+
+SigLIP's `100 abstained` status is intentional: it retained all scores but did
+not claim a confidence threshold. Its displayed raw top labels can seed human
+review and later threshold calibration.
+
+There are 20 images where accepted/raw model action outputs disagree. Those are
+available in the comparison portal's disagreement filter.
+
+## Player and jersey identification
+
+| Candidate | Valid rows | Person observations | Images with number output | Luna number-set intersection | Median latency | Assessment |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| RT-DETR + PaddleOCR | 100 | 940 | 52 | 37 | 612.6 ms | Fast, reproducible baseline with broad OCR coverage. Person detections may include spectators. |
+| RT-DETRv2 + ViTPose + PARSeq + DINOv2 | 100 | 999 | 76 | 26 | 303.8 ms | Best digit-candidate coverage and appearance evidence, but only three candidates scored at least 0.90. |
+| RF-DETR + Qwen2.5-VL 7B MLX | 100 | 885 | 37 | 20 | 13.03 s | Selective human-review candidate. Too slow for bulk OCR and sometimes describes a digit in text while abstaining structurally. |
+
+These intersections with Luna's readable-number sets are sampling diagnostics,
+not precision. None of the six runs had supplied game rosters, team palette
+primers, or libero colors, so no model made a verified team/libero claim. No
+cross-image identity was promoted to a confirmed player identity.
+
+## Findings
+
+1. **Local action quality is unresolved without human review.** The portal is
+   therefore the required next step. SigLIP provides the strongest throughput,
+   Qwen the richest evidence, and the public YOLO checkpoint the weakest
+   coverage on this domain.
+2. **Jersey OCR needs crop quality and evidence gating more than a bigger
+   language model.** PaddleOCR and PARSeq are practical candidates; Qwen is a
+   selective second reader, not a bulk pipeline.
+3. **Team and identity are separate stages.** Number, team, libero role, and
+   cross-image identity should each retain independent confidence and evidence.
+4. **Game priming is needed.** A follow-up evaluation should supply known jersey
+   colors, libero colors, rosters, and team names before measuring team-aware
+   identity quality.
+5. **The V1 Luna schema is still historical external-process support.** A future
+   production schema should allow region-level predictions, score vectors,
+   abstention, model provenance, and separate human review rather than forcing a
+   single label and confidence.
+
+## Review portal
+
+Launch from the repository root:
+
+```bash
+uv run --extra dev photo-workflow-volleyball-portal \
+  --root poc/volleyball \
+  --asset-root /Users/christopherstorer/github/copilot-worktrees/photo-workflow/storercd-miniature-engine/poc/volleyball
+```
+
+The portal discovers all six `results/*.jsonl` files, shows Luna as a comparison
+baseline, supports action and player review, filters disagreements and
+low-confidence/abstained cases, and persists human decisions separately to the
+ignored `dataset/reviews.jsonl`.
+
+No human-review labels existed at benchmark completion, so this report does not
+claim winner-level accuracy or production readiness.

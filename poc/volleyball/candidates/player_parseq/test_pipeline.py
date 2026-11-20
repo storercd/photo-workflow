@@ -3,7 +3,6 @@ import json
 import numpy as np
 import pytest
 from PIL import Image
-
 from pipeline import identity, legibility, link_appearances, load_config, team_evidence, torso_box
 
 
