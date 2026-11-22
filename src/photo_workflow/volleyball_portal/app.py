@@ -12,7 +12,16 @@ from pathlib import Path
 from typing import Any
 
 from PySide6.QtCore import QEvent, QObject, QRect, Qt
-from PySide6.QtGui import QColor, QFont, QKeySequence, QPainter, QPixmap, QShortcut
+from PySide6.QtGui import (
+    QColor,
+    QFont,
+    QImage,
+    QKeySequence,
+    QPainter,
+    QPixmap,
+    QShortcut,
+    QTransform,
+)
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -84,10 +93,16 @@ class ImageCanvas(QWidget):
         self.setMinimumSize(520, 420)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
 
-    def set_image(self, path: Path, boxes: Iterable[OverlayBox]) -> None:
+    def set_image(
+        self,
+        path: Path,
+        boxes: Iterable[OverlayBox],
+        orientation: int = 1,
+    ) -> None:
         """Load an image and overlay normalized boxes."""
         self.boxes = list(boxes)
-        self.pixmap = QPixmap(str(path)) if path.is_file() else QPixmap()
+        image = QImage(str(path)) if path.is_file() else QImage()
+        self.pixmap = QPixmap.fromImage(_apply_exif_orientation(image, orientation))
         self.message = "No preview available" if self.pixmap.isNull() else ""
         self.update()
 
@@ -423,11 +438,12 @@ class VolleyballPortalWindow(QMainWindow):
                 results,
                 show_actions=self.show_action_overlays.isChecked(),
                 show_players=self.show_player_overlays.isChecked(),
+                orientation=sample.orientation,
             )
             if self.show_details.isChecked()
             else []
         )
-        self.canvas.set_image(sample.preview_path, boxes)
+        self.canvas.set_image(sample.preview_path, boxes, sample.orientation)
         self.canvas.set_quick_summary(
             _quick_summary(
                 sample,
@@ -554,8 +570,14 @@ class VolleyballPortalWindow(QMainWindow):
         prefix = "Review saved. " if saved else ""
         preview = self.current_sample.preview_path if self.current_sample else None
         preview_note = " Preview missing." if preview is not None and not preview.is_file() else ""
+        model_orientation_note = ""
+        if self.current_sample is not None and not self.current_sample.model_input_oriented:
+            model_orientation_note = (
+                " Preview rotated for review; existing model results used the unrotated input."
+            )
         self.status_label.setText(
-            f"{prefix}{review_count} reviewed. {issue_count} input issue(s).{preview_note} "
+            f"{prefix}{review_count} reviewed. {issue_count} input issue(s).{preview_note}"
+            f"{model_orientation_note} "
             f"Review log: {self.data.reviews_path}"
         )
 
@@ -622,6 +644,7 @@ def _result_boxes(
     *,
     show_actions: bool = True,
     show_players: bool = True,
+    orientation: int = 1,
 ) -> list[OverlayBox]:
     """
     Build visible overlays, assigning stable player-number corner slots.
@@ -651,6 +674,7 @@ def _result_boxes(
         for prediction in result.predictions:
             box = _valid_box(prediction.get("bbox_norm"))
             if box:
+                box = _transform_box(box, orientation)
                 boxes.append(
                     OverlayBox(
                         f"{result_id}: {prediction.get('label', 'action')}",
@@ -661,6 +685,7 @@ def _result_boxes(
         for player in result.players:
             box = _valid_box(player.get("bbox_norm"))
             if box:
+                box = _transform_box(box, orientation)
                 boxes.append(
                     OverlayBox(
                         f"{result_id}: player",
@@ -671,6 +696,50 @@ def _result_boxes(
                     )
                 )
     return boxes
+
+
+def _apply_exif_orientation(image: QImage, orientation: int) -> QImage:
+    """
+    Apply RAW EXIF orientation to a display preview.
+
+    Returns:
+        The transformed image.
+    """
+    if orientation == 2:
+        return image.mirrored(True, False)
+    if orientation == 3:
+        return image.transformed(QTransform().rotate(180))
+    if orientation == 4:
+        return image.mirrored(False, True)
+    if orientation == 5:
+        return image.transformed(QTransform(0, 1, 1, 0, 0, 0))
+    if orientation == 6:
+        return image.transformed(QTransform().rotate(90))
+    if orientation == 7:
+        return image.transformed(QTransform(0, 1, 1, 0, 0, 0)).mirrored(True, True)
+    if orientation == 8:
+        return image.transformed(QTransform().rotate(-90))
+    return image
+
+
+def _transform_box(box: list[float], orientation: int) -> list[float]:
+    """
+    Transform normalized model boxes into the displayed orientation.
+
+    Returns:
+        A box normalized to the transformed image.
+    """
+    left, top, right, bottom = box
+    transforms = {
+        2: [1 - right, top, 1 - left, bottom],
+        3: [1 - right, 1 - bottom, 1 - left, 1 - top],
+        4: [left, 1 - bottom, right, 1 - top],
+        5: [top, left, bottom, right],
+        6: [1 - bottom, left, 1 - top, right],
+        7: [1 - bottom, 1 - right, 1 - top, 1 - left],
+        8: [top, 1 - right, bottom, 1 - left],
+    }
+    return transforms.get(orientation, box)
 
 
 def _model_color(model_id: str, data: PortalData) -> QColor:

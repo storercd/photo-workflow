@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import io
 import json
 import math
 import random
@@ -13,6 +14,8 @@ import subprocess
 from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
+
+from PIL import Image
 
 BASE_NAME_PATTERN = re.compile(r"^(?P<date>\d{8})_\d{6}_\d{2}_CDS\d+")
 DEFAULT_SEED = 20261119
@@ -182,7 +185,53 @@ def extract_preview(raw_path: Path, preview_path: Path) -> None:
     )
     if not result.stdout.startswith(b"\xff\xd8"):
         raise ValueError(f"{raw_path}: embedded PreviewImage is not a JPEG")
-    preview_path.write_bytes(result.stdout)
+    orientation = raw_orientation(raw_path)
+    preview_path.write_bytes(apply_orientation(result.stdout, orientation))
+
+
+def raw_orientation(raw_path: Path) -> int:
+    """
+    Read the display orientation from a copied/local RAW file.
+
+    Returns:
+        EXIF orientation 1-8, defaulting to 1 when absent.
+    """
+    result = subprocess.run(
+        ["exiftool", "-n", "-s3", "-Orientation", str(raw_path)],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    try:
+        orientation = int(result.stdout.strip() or "1")
+    except ValueError:
+        orientation = 1
+    return orientation if 1 <= orientation <= 8 else 1
+
+
+def apply_orientation(jpeg: bytes, orientation: int) -> bytes:
+    """
+    Physically normalize a JPEG with an EXIF orientation value.
+
+    Returns:
+        JPEG bytes in display orientation with no transform required by readers.
+    """
+    transpose = {
+        2: Image.Transpose.FLIP_LEFT_RIGHT,
+        3: Image.Transpose.ROTATE_180,
+        4: Image.Transpose.FLIP_TOP_BOTTOM,
+        5: Image.Transpose.TRANSPOSE,
+        6: Image.Transpose.ROTATE_270,
+        7: Image.Transpose.TRANSVERSE,
+        8: Image.Transpose.ROTATE_90,
+    }.get(orientation)
+    if transpose is None:
+        return jpeg
+    with Image.open(io.BytesIO(jpeg)) as image:
+        oriented = image.transpose(transpose).convert("RGB")
+        output = io.BytesIO()
+        oriented.save(output, format="JPEG", quality=95, subsampling=0)
+    return output.getvalue()
 
 
 def sha256(path: Path) -> str:
@@ -216,7 +265,7 @@ def build_dataset(arguments: argparse.Namespace) -> Path:
         image_id = f"vb-{index:03d}"
         preview_name = f"{image_id}-{raw_path.stem}.jpg"
         preview_path = previews / preview_name
-        if not arguments.skip_previews and not preview_path.exists():
+        if not arguments.skip_previews:
             extract_preview(raw_path, preview_path)
         manifest_records.append(
             {
@@ -232,6 +281,8 @@ def build_dataset(arguments: argparse.Namespace) -> Path:
                     if preview_path.exists()
                     else None
                 ),
+                "orientation": 1,
+                "model_input_oriented": not arguments.skip_previews,
                 "luna": {
                     key: value
                     for key, value in record.items()

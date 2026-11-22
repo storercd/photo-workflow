@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import importlib.util
+import io
 from collections import Counter
 from pathlib import Path
+
+from PIL import Image
 
 module_path = Path(__file__).parents[1] / "poc/volleyball/build_dataset.py"
 module_spec = importlib.util.spec_from_file_location("build_volleyball_dataset", module_path)
@@ -13,6 +16,7 @@ build_dataset = importlib.util.module_from_spec(module_spec)
 module_spec.loader.exec_module(build_dataset)
 action_quotas = build_dataset.action_quotas
 sample_records = build_dataset.sample_records
+apply_orientation = build_dataset.apply_orientation
 
 
 def records_for_sampling() -> list[dict]:
@@ -50,3 +54,17 @@ def test_sampling_is_reproducible_and_unique() -> None:
     assert Counter(record["action"] for record in first) == Counter(
         {"serve": 3, "pass": 1, "dig": 1}
     )
+
+
+def test_apply_orientation_produces_upright_pixels() -> None:
+    """Rotate a landscape-encoded portrait preview using RAW orientation 8."""
+    source = Image.new("RGB", (2, 3), "white")
+    source.putpixel((0, 0), (255, 0, 0))
+    output = io.BytesIO()
+    source.save(output, format="JPEG", quality=100, subsampling=0)
+
+    oriented = Image.open(io.BytesIO(apply_orientation(output.getvalue(), 8)))
+
+    assert oriented.size == (3, 2)
+    red, _, _ = oriented.getpixel((0, 1))
+    assert red > 200

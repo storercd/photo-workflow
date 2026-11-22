@@ -21,6 +21,14 @@ across the seven games. It currently covers 85 photos with at least one player
 label. Generated embedded previews and run results are intentionally ignored
 by git.
 
+Dataset builds read EXIF orientation from each RAW and physically normalize the
+extracted JPEG before writing its checksum. This keeps every model input and the
+portal display in camera viewing orientation. Legacy manifests may instead
+carry an `orientation` override; the portal applies it to the image and existing
+boxes and explicitly warns that old candidate results were produced from the
+unrotated input. Legacy model results should be rerun after rebuilding
+orientation-normalized previews before using them for accuracy conclusions.
+
 ## Action candidates
 
 The initial research shortlist is:

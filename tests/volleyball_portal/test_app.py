@@ -6,13 +6,15 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from PySide6.QtCore import QEvent, QPoint, Qt
-from PySide6.QtGui import QKeySequence
+from PySide6.QtGui import QImage, QKeySequence
 from PySide6.QtWidgets import QApplication
 
 from photo_workflow.volleyball_portal.app import (
     BADGE_CORNERS,
     VolleyballPortalWindow,
+    _apply_exif_orientation,
     _model_color,
+    _transform_box,
 )
 from photo_workflow.volleyball_portal.data import PortalData
 
@@ -136,3 +138,16 @@ def test_left_right_shortcuts_and_wheel_cycle_samples(portal_root: Path) -> None
     assert window._wheel_delta == 0
     window.close()
     del app
+
+
+def test_orientation_rotates_preview_and_existing_model_box(portal_root: Path) -> None:
+    """Apply legacy RAW orientation to both the image and normalized boxes."""
+    data = PortalData.load(portal_root)
+    sample = data.samples[0]
+    image = QImage(str(sample.preview_path))
+
+    oriented = _apply_exif_orientation(image, 8)
+    box = _transform_box([0.1, 0.2, 0.3, 0.4], 8)
+
+    assert (oriented.width(), oriented.height()) == (image.height(), image.width())
+    assert box == [0.2, 0.7, 0.4, 0.9]

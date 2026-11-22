@@ -41,6 +41,8 @@ class Sample:
     preview_path: Path
     raw_path: Path
     luna: dict[str, Any]
+    orientation: int = 1
+    model_input_oriented: bool = True
 
 
 @dataclass(frozen=True)
@@ -322,7 +324,14 @@ def _parse_sample(root: Path, asset_root: Path, value: Any, index: int) -> Sampl
     luna = value.get("luna") if isinstance(value.get("luna"), dict) else {}
     preview = _path_from_manifest(asset_root, value.get("preview_path"))
     raw = _path_from_manifest(root / "dataset", value.get("raw_path"))
-    return Sample(sample_id=sample_id, preview_path=preview, raw_path=raw, luna=luna)
+    return Sample(
+        sample_id=sample_id,
+        preview_path=preview,
+        raw_path=raw,
+        luna=luna,
+        orientation=int(value.get("orientation", 1)),
+        model_input_oriented=bool(value.get("model_input_oriented", False)),
+    )
 
 
 def _path_from_manifest(root: Path, value: Any) -> Path:
