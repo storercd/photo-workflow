@@ -115,11 +115,24 @@ def test_left_right_shortcuts_and_wheel_cycle_samples(portal_root: Path) -> None
     window._move = moves.append  # type: ignore[method-assign]
     window.isActiveWindow = lambda: True  # type: ignore[method-assign]
     wheel = SimpleNamespace(type=lambda: QEvent.Type.Wheel, angleDelta=lambda: QPoint(0, 60))
+    right = SimpleNamespace(
+        type=lambda: QEvent.Type.KeyPress,
+        key=lambda: Qt.Key.Key_Right,
+    )
+    left = SimpleNamespace(
+        type=lambda: QEvent.Type.KeyPress,
+        key=lambda: Qt.Key.Key_Left,
+    )
+
+    assert window.eventFilter(window, right)
+    assert moves == [1]
+    assert window.eventFilter(window, left)
+    assert moves == [1, -1]
 
     assert window.eventFilter(window, wheel)
-    assert moves == []
+    assert moves == [1, -1]
     assert window.eventFilter(window, wheel)
-    assert moves == [-1]
+    assert moves == [1, -1, -1]
     assert window._wheel_delta == 0
     window.close()
     del app

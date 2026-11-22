@@ -321,11 +321,19 @@ class VolleyballPortalWindow(QMainWindow):
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # noqa: N802
         """
-        Accumulate wheel navigation while the portal is active.
+        Handle arrow and accumulated wheel navigation while the portal is active.
 
         Returns:
-            Whether the wheel event was consumed.
+            Whether the navigation event was consumed.
         """
+        if (
+            event.type() == QEvent.Type.KeyPress
+            and event.key() in (Qt.Key.Key_Left, Qt.Key.Key_Right)
+            and self.isActiveWindow()
+            and QApplication.activeModalWidget() is None
+        ):
+            self._move(-1 if event.key() == Qt.Key.Key_Left else 1)
+            return True
         if (
             event.type() == QEvent.Type.Wheel
             and self.isActiveWindow()
