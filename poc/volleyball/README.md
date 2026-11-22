@@ -145,6 +145,10 @@ Navigation filters include all samples, candidate disagreement, low confidence
 confusion against human reviews only. It also offers an optional Luna
 comparison explicitly labeled as a baseline, not ground truth.
 
+Use Left and Right arrows or the Previous/Next buttons to cycle samples.
+Mouse-wheel and trackpad wheel events use the editor's accumulated 120-unit
+behavior, with upward scrolling moving to the previous sample.
+
 Simple mode is the default. It places a compact, color-coded summary in the
 upper-left image corner showing one line per model, for example `Luna: 1, 7`
 and `Qwen: 2, 7`. The **Actions** and **Players** controls independently hide

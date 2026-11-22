@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 from pathlib import Path
+from types import SimpleNamespace
 
+from PySide6.QtCore import QEvent, QPoint, Qt
+from PySide6.QtGui import QKeySequence
 from PySide6.QtWidgets import QApplication
 
 from photo_workflow.volleyball_portal.app import (
@@ -97,5 +100,26 @@ def test_simple_mode_defaults_to_guesses_without_boxes(portal_root: Path) -> Non
     assert not window.cards_area.isVisible()
     assert "PARSeq:</b> 7" in window.canvas.quick_summary.text()
     assert "PaddleOCR" not in window.canvas.quick_summary.text()
+    window.close()
+    del app
+
+
+def test_left_right_shortcuts_and_wheel_cycle_samples(portal_root: Path) -> None:
+    """Match the editor's arrow-key and accumulated wheel navigation."""
+    app = QApplication.instance() or QApplication([])
+    window = VolleyballPortalWindow(PortalData.load(portal_root))
+
+    assert window.previous_shortcut.key() == QKeySequence(Qt.Key.Key_Left)
+    assert window.next_shortcut.key() == QKeySequence(Qt.Key.Key_Right)
+    moves: list[int] = []
+    window._move = moves.append  # type: ignore[method-assign]
+    window.isActiveWindow = lambda: True  # type: ignore[method-assign]
+    wheel = SimpleNamespace(type=lambda: QEvent.Type.Wheel, angleDelta=lambda: QPoint(0, 60))
+
+    assert window.eventFilter(window, wheel)
+    assert moves == []
+    assert window.eventFilter(window, wheel)
+    assert moves == [-1]
+    assert window._wheel_delta == 0
     window.close()
     del app

@@ -11,8 +11,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import QRect, Qt
-from PySide6.QtGui import QColor, QFont, QPainter, QPixmap
+from PySide6.QtCore import QEvent, QObject, QRect, Qt
+from PySide6.QtGui import QColor, QFont, QKeySequence, QPainter, QPixmap, QShortcut
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -236,9 +236,12 @@ class VolleyballPortalWindow(QMainWindow):
         self.data = data
         self.visible_samples = data.samples
         self.current_index = 0
+        self._wheel_delta = 0
         self.setWindowTitle("Volleyball action comparison")
         self.resize(1500, 900)
         self._build_ui()
+        self._build_shortcuts()
+        QApplication.instance().installEventFilter(self)
         self._show_current()
 
     def _build_ui(self) -> None:
@@ -306,6 +309,35 @@ class VolleyballPortalWindow(QMainWindow):
         layout.addWidget(refresh)
         layout.addWidget(summary)
         return layout
+
+    def _build_shortcuts(self) -> None:
+        """Install the same image navigation shortcuts used by the editor."""
+        self.previous_shortcut = QShortcut(QKeySequence(Qt.Key.Key_Left), self)
+        self.previous_shortcut.setContext(Qt.ShortcutContext.WindowShortcut)
+        self.previous_shortcut.activated.connect(lambda: self._move(-1))
+        self.next_shortcut = QShortcut(QKeySequence(Qt.Key.Key_Right), self)
+        self.next_shortcut.setContext(Qt.ShortcutContext.WindowShortcut)
+        self.next_shortcut.activated.connect(lambda: self._move(1))
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # noqa: N802
+        """
+        Accumulate wheel navigation while the portal is active.
+
+        Returns:
+            Whether the wheel event was consumed.
+        """
+        if (
+            event.type() == QEvent.Type.Wheel
+            and self.isActiveWindow()
+            and QApplication.activeModalWidget() is None
+        ):
+            self._wheel_delta += event.angleDelta().y()
+            steps = int(self._wheel_delta / 120)
+            if steps:
+                self._wheel_delta -= steps * 120
+                self._move(-steps)
+            return True
+        return super().eventFilter(watched, event)
 
     def _build_review_panel(self) -> QWidget:
         panel = QWidget()
