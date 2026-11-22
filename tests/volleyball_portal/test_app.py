@@ -6,7 +6,11 @@ from pathlib import Path
 
 from PySide6.QtWidgets import QApplication
 
-from photo_workflow.volleyball_portal.app import VolleyballPortalWindow
+from photo_workflow.volleyball_portal.app import (
+    BADGE_CORNERS,
+    VolleyballPortalWindow,
+    _model_color,
+)
 from photo_workflow.volleyball_portal.data import PortalData
 
 
@@ -37,5 +41,39 @@ def test_unreviewed_filter_removes_saved_sample(portal_root: Path) -> None:
 
     assert [sample.sample_id for sample in window.visible_samples] == ["vb-002"]
     assert window.current_sample.sample_id == "vb-002"
+    window.close()
+    del app
+
+
+def test_action_and_player_toggles_filter_overlays_and_cards(portal_root: Path) -> None:
+    """Hide one track at a time without changing the other overlays."""
+    app = QApplication.instance() or QApplication([])
+    window = VolleyballPortalWindow(PortalData.load(portal_root))
+
+    window.show_action_overlays.setChecked(False)
+    assert all("action_" not in box.label for box in window.canvas.boxes)
+    assert any("player" in box.label for box in window.canvas.boxes)
+
+    window.show_player_overlays.setChecked(False)
+    assert not window.canvas.boxes
+    window.close()
+    del app
+
+
+def test_player_numbers_and_model_card_colors_are_exposed(portal_root: Path) -> None:
+    """Show the selected number and use the same model color below the image."""
+    app = QApplication.instance() or QApplication([])
+    window = VolleyballPortalWindow(PortalData.load(portal_root))
+
+    parseq_box = next(box for box in window.canvas.boxes if "player_parseq" in box.label)
+    assert parseq_box.jersey_number == "7"
+    assert parseq_box.badge_corner in BADGE_CORNERS
+    result = next(
+        result
+        for sample_results in window.data.results.values()
+        for result in sample_results.values()
+        if result.model_id == "player_parseq"
+    )
+    assert _model_color(result.model_id, window.data) == parseq_box.color
     window.close()
     del app

@@ -124,7 +124,7 @@ class PortalData:
 
     @property
     def model_ids(self) -> tuple[str, ...]:
-        """All discovered candidate model IDs in stable order."""
+        """All discovered candidate model/track IDs in stable order."""
         return tuple(
             sorted({
                 model_id for sample_results in self.results.values() for model_id in sample_results
@@ -354,8 +354,23 @@ def _load_results(
             if result.sample_id not in sample_ids:
                 issues.append(LoadIssue(source, f"unknown sample_id {result.sample_id!r}"))
                 continue
-            results[result.sample_id][result.model_id] = result
-    return dict(results), issues
+            results[result.sample_id][_result_id(result)] = result
+    tracks_by_model: dict[str, set[str]] = defaultdict(set)
+    for sample_results in results.values():
+        for result in sample_results.values():
+            tracks_by_model[result.model_id].add(result.track)
+    normalized = {
+        sample_id: {
+            (
+                result.model_id
+                if len(tracks_by_model[result.model_id]) == 1
+                else _result_id(result)
+            ): result
+            for result in sample_results.values()
+        }
+        for sample_id, sample_results in results.items()
+    }
+    return normalized, issues
 
 
 def _parse_result(value: Any, filename: str, source: str) -> CandidateResult | None:
@@ -389,6 +404,11 @@ def _parse_result(value: Any, filename: str, source: str) -> CandidateResult | N
         error=str(error) if error is not None else None,
         source=source,
     )
+
+
+def _result_id(result: CandidateResult) -> str:
+    """Return a stable portal key that preserves both tracks from one model."""
+    return f"{result.model_id} · {result.track}"
 
 
 def _load_reviews(

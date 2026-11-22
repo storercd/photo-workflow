@@ -145,6 +145,12 @@ Navigation filters include all samples, candidate disagreement, low confidence
 confusion against human reviews only. It also offers an optional Luna
 comparison explicitly labeled as a baseline, not ground truth.
 
+Use the **Actions** and **Players** controls above the image to independently
+hide or show each kind of overlay and result card. Player models use a stable
+model color and place the highest-scoring readable jersey number in a large
+badge at a different box corner per model. The result cards below use the same
+model color as their image boxes.
+
 Run the focused tests with:
 
 ```bash

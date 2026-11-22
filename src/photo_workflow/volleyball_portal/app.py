@@ -7,6 +7,7 @@ import json
 import os
 import sys
 from collections.abc import Iterable
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -14,6 +15,7 @@ from PySide6.QtCore import QRect, Qt
 from PySide6.QtGui import QColor, QFont, QPainter, QPixmap
 from PySide6.QtWidgets import (
     QApplication,
+    QCheckBox,
     QComboBox,
     QDialog,
     QFormLayout,
@@ -48,6 +50,18 @@ BOX_COLORS = (
     QColor("#8d59c1"),
     QColor("#dd4e9c"),
 )
+BADGE_CORNERS = ("top-left", "top-right", "bottom-left", "bottom-right")
+
+
+@dataclass(frozen=True)
+class OverlayBox:
+    """One action or player region rendered on the image."""
+
+    label: str
+    box: list[float]
+    color: QColor
+    jersey_number: str | None = None
+    badge_corner: str = "top-left"
 
 
 class ImageCanvas(QWidget):
@@ -58,11 +72,11 @@ class ImageCanvas(QWidget):
         super().__init__()
         self.pixmap = QPixmap()
         self.message = "No preview available"
-        self.boxes: list[tuple[str, list[float], QColor]] = []
+        self.boxes: list[OverlayBox] = []
         self.setMinimumSize(520, 420)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
 
-    def set_image(self, path: Path, boxes: Iterable[tuple[str, list[float], QColor]]) -> None:
+    def set_image(self, path: Path, boxes: Iterable[OverlayBox]) -> None:
         """Load an image and overlay normalized boxes."""
         self.boxes = list(boxes)
         self.pixmap = QPixmap(str(path)) if path.is_file() else QPixmap()
@@ -89,10 +103,12 @@ class ImageCanvas(QWidget):
 
     def _draw_boxes(self, painter: QPainter, x: int, y: int, width: int, height: int) -> None:
         """Draw valid four-coordinate boxes and their model labels."""
-        for label, box, color in self.boxes:
-            if len(box) != 4 or not all(0.0 <= coordinate <= 1.0 for coordinate in box):
+        for overlay in self.boxes:
+            if len(overlay.box) != 4 or not all(
+                0.0 <= coordinate <= 1.0 for coordinate in overlay.box
+            ):
                 continue
-            left, top, right, bottom = box
+            left, top, right, bottom = overlay.box
             rectangle = QRect(
                 x + round(left * width),
                 y + round(top * height),
@@ -101,19 +117,53 @@ class ImageCanvas(QWidget):
             )
             if rectangle.width() <= 0 or rectangle.height() <= 0:
                 continue
-            painter.setPen(color)
+            painter.setPen(overlay.color)
             painter.drawRect(rectangle)
-            text_rectangle = painter.boundingRect(rectangle, 0, label)
+            text_rectangle = painter.boundingRect(rectangle, 0, overlay.label)
             text_rectangle.moveTopLeft(rectangle.topLeft())
             text_rectangle.adjust(-2, -1, 4, 1)
             painter.fillRect(text_rectangle, QColor(25, 29, 34, 220))
-            painter.drawText(text_rectangle, Qt.AlignmentFlag.AlignCenter, label)
+            painter.drawText(text_rectangle, Qt.AlignmentFlag.AlignCenter, overlay.label)
+            if overlay.jersey_number:
+                self._draw_badge(painter, rectangle, overlay)
+
+    @staticmethod
+    def _draw_badge(painter: QPainter, rectangle: QRect, overlay: OverlayBox) -> None:
+        """Draw a high-visibility player number in the model's assigned corner."""
+        painter.save()
+        font = QFont("sans-serif")
+        font.setBold(True)
+        font.setPointSize(max(16, min(24, rectangle.height() // 5)))
+        painter.setFont(font)
+        text_rectangle = painter.boundingRect(rectangle, 0, overlay.jersey_number or "")
+        text_rectangle.adjust(-8, -5, 16, 10)
+        if overlay.badge_corner.endswith("right"):
+            text_rectangle.moveRight(rectangle.right())
+        else:
+            text_rectangle.moveLeft(rectangle.left())
+        if overlay.badge_corner.startswith("bottom"):
+            text_rectangle.moveBottom(rectangle.bottom())
+        else:
+            text_rectangle.moveTop(rectangle.top())
+        painter.fillRect(text_rectangle, QColor(25, 29, 34, 230))
+        painter.setPen(overlay.color)
+        painter.drawText(
+            text_rectangle,
+            Qt.AlignmentFlag.AlignCenter,
+            overlay.jersey_number or "",
+        )
+        painter.restore()
 
 
 class CandidateCard(QGroupBox):
     """Compact side-by-side presentation of one candidate result."""
 
-    def __init__(self, model_id: str, result: CandidateResult | None) -> None:
+    def __init__(
+        self,
+        model_id: str,
+        result: CandidateResult | None,
+        color: QColor | None = None,
+    ) -> None:
         """Build a card for an available or missing result."""
         super().__init__(model_id)
         self.setMinimumWidth(260)
@@ -122,6 +172,14 @@ class CandidateCard(QGroupBox):
         text.setWordWrap(True)
         text.setTextFormat(Qt.TextFormat.PlainText)
         text.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        if color is not None:
+            hex_color = color.name()
+            self.setStyleSheet(
+                f"QGroupBox {{ border: 2px solid {hex_color}; border-radius: 4px; "
+                f"margin-top: 8px; }} QGroupBox::title {{ color: {hex_color}; "
+                f"subcontrol-origin: margin; left: 8px; padding: 0 3px; }}"
+                f"QLabel {{ color: {hex_color}; }}"
+            )
         layout.addWidget(text)
         layout.addStretch()
 
@@ -212,6 +270,14 @@ class VolleyballPortalWindow(QMainWindow):
         layout.addWidget(self.previous_button)
         layout.addWidget(self.next_button)
         layout.addWidget(self.position_label)
+        self.show_action_overlays = QCheckBox("Actions")
+        self.show_action_overlays.setChecked(True)
+        self.show_action_overlays.toggled.connect(lambda _checked: self._show_current())
+        self.show_player_overlays = QCheckBox("Players")
+        self.show_player_overlays.setChecked(True)
+        self.show_player_overlays.toggled.connect(lambda _checked: self._show_current())
+        layout.addWidget(self.show_action_overlays)
+        layout.addWidget(self.show_player_overlays)
         layout.addStretch()
         layout.addWidget(refresh)
         layout.addWidget(summary)
@@ -286,16 +352,28 @@ class VolleyballPortalWindow(QMainWindow):
         self.position_label.setText(
             f"{sample.sample_id} · {self.current_index + 1}/{len(self.visible_samples)}"
         )
-        boxes = _result_boxes(self.data.results.get(sample.sample_id, {}))
+        results = self.data.results.get(sample.sample_id, {})
+        boxes = _result_boxes(
+            results,
+            show_actions=self.show_action_overlays.isChecked(),
+            show_players=self.show_player_overlays.isChecked(),
+        )
         self.canvas.set_image(sample.preview_path, boxes)
         cards = [CandidateCard("Luna · comparison baseline (not ground truth)", None)]
         luna_text = cards[0].findChild(QLabel)
         if luna_text is not None:
             luna_text.setText(_format_luna(sample.luna))
-        cards.extend(
-            CandidateCard(model_id, self.data.sample_result(sample.sample_id, model_id))
-            for model_id in self.data.model_ids
-        )
+        for result_id in self.data.model_ids:
+            result = self.data.sample_result(sample.sample_id, result_id)
+            if result is None:
+                continue
+            if result.track == "action" and not self.show_action_overlays.isChecked():
+                continue
+            if result.track == "player" and not self.show_player_overlays.isChecked():
+                continue
+            cards.append(
+                CandidateCard(result_id, result, _model_color(result.model_id, self.data))
+            )
         self._replace_cards(cards)
         self._populate_review(sample.sample_id)
         self._update_status()
@@ -461,19 +539,99 @@ def _jersey_display(player: dict[str, Any]) -> str:
 
 def _result_boxes(
     results: dict[str, CandidateResult],
-) -> list[tuple[str, list[float], QColor]]:
-    boxes: list[tuple[str, list[float], QColor]] = []
-    for index, (model_id, result) in enumerate(sorted(results.items())):
-        color = BOX_COLORS[index % len(BOX_COLORS)]
+    *,
+    show_actions: bool = True,
+    show_players: bool = True,
+) -> list[OverlayBox]:
+    """
+    Build visible overlays, assigning stable player-number corner slots.
+
+    Returns:
+        Visible action and player overlays.
+    """
+    boxes: list[OverlayBox] = []
+    player_models = sorted(
+        {result.model_id for result in results.values() if result.track == "player"}
+    )
+    corners = {
+        model_id: BADGE_CORNERS[index % len(BADGE_CORNERS)]
+        for index, model_id in enumerate(player_models)
+    }
+    all_models = sorted({result.model_id for result in results.values()})
+    colors = {
+        model_id: BOX_COLORS[index % len(BOX_COLORS)]
+        for index, model_id in enumerate(all_models)
+    }
+    for result_id, result in sorted(results.items()):
+        color = colors[result.model_id]
+        if result.track == "action" and not show_actions:
+            continue
+        if result.track == "player" and not show_players:
+            continue
         for prediction in result.predictions:
             box = _valid_box(prediction.get("bbox_norm"))
             if box:
-                boxes.append((f"{model_id}: {prediction.get('label', 'action')}", box, color))
+                boxes.append(
+                    OverlayBox(
+                        f"{result_id}: {prediction.get('label', 'action')}",
+                        box,
+                        color,
+                    )
+                )
         for player in result.players:
             box = _valid_box(player.get("bbox_norm"))
             if box:
-                boxes.append((f"{model_id}: player", box, color))
+                boxes.append(
+                    OverlayBox(
+                        f"{result_id}: player",
+                        box,
+                        color,
+                        _top_jersey_number(player),
+                        corners[result.model_id],
+                    )
+                )
     return boxes
+
+
+def _model_color(model_id: str, data: PortalData) -> QColor:
+    """Return the stable palette color used by overlays and result cards."""
+    model_ids = sorted(
+        {
+            result.model_id
+            for sample_results in data.results.values()
+            for result in sample_results.values()
+        }
+    )
+    return BOX_COLORS[model_ids.index(model_id) % len(BOX_COLORS)]
+
+
+def _top_jersey_number(player: dict[str, Any]) -> str | None:
+    """Return the highest-confidence jersey candidate, when present."""
+    candidates = player.get("jersey_candidates")
+    if not isinstance(candidates, list):
+        return None
+    readable = [
+        candidate
+        for candidate in candidates
+        if isinstance(candidate, dict) and str(candidate.get("text") or "").strip()
+    ]
+    if not readable:
+        return None
+    candidate = max(readable, key=lambda item: _numeric_score(item.get("score")))
+    return str(candidate["text"]).strip()
+
+
+def _numeric_score(value: Any) -> float:
+    """
+    Normalize an optional score for model comparisons.
+
+    Returns:
+        A numeric score, or zero when unavailable.
+    """
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return 0.0
 
 
 def _valid_box(value: Any) -> list[float] | None:
