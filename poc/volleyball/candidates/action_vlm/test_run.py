@@ -50,6 +50,21 @@ class AdapterTest(unittest.TestCase):
         self.assertEqual(result["extras"]["raw_text"], raw)
         self.assertTrue(result["extras"]["ball_in_frame"])
 
+    def test_native_bbox_2d_key_is_accepted(self) -> None:
+        """Normalize Qwen's native bbox_2d region spelling."""
+        raw = json.dumps({
+            "action": "serve", "confidence": 0.9, "action_notes": None,
+            "ball_in_frame": True,
+            "regions": [
+                {"bbox_2d": [100, 100, 400, 700],
+                 "role": "primary", "evidence": "serve motion"}
+            ],
+        })
+        result = process(StubVLM(raw), self.sample)
+
+        self.assertEqual(result["status"], "ok")
+        self.assertEqual(result["predictions"][0]["bbox_norm"], [0.1, 0.1, 0.4, 0.7])
+
     def test_model_and_threshold_abstentions(self) -> None:
         """Keep model output when the action is withheld."""
         for action, score, reason in [(None, None, "ambiguous"), ("pass", 0.6, "low_self_score")]:

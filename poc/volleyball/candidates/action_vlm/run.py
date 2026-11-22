@@ -35,6 +35,7 @@ class Sample:
     sample_id: str
     preview: Path
     sha256: str | None
+    orientation: int = 1
 
 
 def samples_from(manifest: Path, dataset_root: Path | None = None) -> list[Sample]:
@@ -52,7 +53,12 @@ def samples_from(manifest: Path, dataset_root: Path | None = None) -> list[Sampl
         raise ValueError("unsupported dataset schema")
     root = dataset_root or manifest.parent
     samples = [
-        Sample(row["id"], root / (row["preview_path"] or ""), row["preview_sha256"])
+        Sample(
+            row["id"],
+            root / (row["preview_path"] or ""),
+            row["preview_sha256"],
+            int(row.get("orientation", 1)),
+        )
         for row in payload["images"]
     ]
     unique_ids = {sample.sample_id for sample in samples}
@@ -89,14 +95,17 @@ def decode(raw: str) -> Any:
 
 
 def _bbox(region: Any) -> list[float]:
-    if not isinstance(region, dict) or set(region) != {"bbox", "role", "evidence"}:
+    if not isinstance(region, dict):
+        raise ValueError("expected region with bbox, role, and evidence")
+    bbox_key = next((key for key in ("bbox", "bbox_2d") if key in region), None)
+    if bbox_key is None or set(region) - {bbox_key, "role", "evidence"}:
         raise ValueError("expected region with bbox, role, and evidence")
     if region["role"] not in ("primary", "support"):
         raise ValueError("invalid region role")
     evidence = region["evidence"]
     if not isinstance(evidence, str) or not evidence.strip():
         raise ValueError("expected visible region evidence")
-    bbox = region["bbox"]
+    bbox = region[bbox_key]
     if not isinstance(bbox, list) or len(bbox) != 4:
         raise ValueError("expected four bbox coordinates")
     if not all(type(v) is int and 0 <= v <= 1000 for v in bbox):
@@ -218,7 +227,7 @@ class LocalVLM:
             "prompt": PROMPT,
             "formatted_prompt": self.formatted_prompt,
             "preprocessing": {
-                "orientation": "EXIF transpose",
+                "orientation": "manifest override after EXIF transpose",
                 "mode": "RGB",
                 "max_pixels": MAX_PIXELS,
             },
@@ -247,6 +256,17 @@ class LocalVLM:
             raise ValueError("preview SHA-256 does not match the manifest")
         with Image.open(BytesIO(data)) as original:
             image = ImageOps.exif_transpose(original).convert("RGB")
+            transpose = {
+                2: Image.Transpose.FLIP_LEFT_RIGHT,
+                3: Image.Transpose.ROTATE_180,
+                4: Image.Transpose.FLIP_TOP_BOTTOM,
+                5: Image.Transpose.TRANSPOSE,
+                6: Image.Transpose.ROTATE_270,
+                7: Image.Transpose.TRANSVERSE,
+                8: Image.Transpose.ROTATE_90,
+            }.get(sample.orientation)
+            if transpose is not None:
+                image = image.transpose(transpose)
         self.mx.reset_peak_memory()
         output = self.generate(
             self.model,

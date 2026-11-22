@@ -354,7 +354,12 @@ def main() -> None:
     parser.add_argument("--limit", type=int)
     parser.add_argument("--sample-id")
     parser.add_argument("--max-crops", type=int, default=3)
-    parser.add_argument("--mode", choices=("scene", "crop"), default="scene")
+    parser.add_argument(
+        "--mode",
+        choices=("scene", "scene-whole", "crop"),
+        default="scene",
+        help="scene=default overlapping tiles; scene-whole=single frame; crop=detector",
+    )
     parser.add_argument("--device", choices=("mps", "cpu"), default="mps")
     parser.add_argument("--model", choices=("qwen7b", "smol500m"), default="qwen7b")
     parser.add_argument("--weights", type=Path, help="Local RF-DETR Nano checkpoint for crop mode")
@@ -407,7 +412,7 @@ def main() -> None:
     print(f"Loaded detector and VLM in {time.perf_counter() - start:.1f}s", flush=True)
 
     def read_crop(crop, team_hints):
-        prompt_text = SCENE_PROMPT if args.mode == "scene" else prompt_for(team_hints)
+        prompt_text = SCENE_PROMPT if args.mode != "crop" else prompt_for(team_hints)
         prompt = apply_chat_template(processor, model.config, prompt_text, num_images=1)
         return generate(
             model, processor, prompt, image=[crop], max_tokens=MAX_TOKENS, temperature=0
@@ -417,7 +422,7 @@ def main() -> None:
         "checkpoint": model_id,
         "revision": revision,
         "license": "Apache-2.0",
-        "prompt_version": SCENE_PROMPT_VERSION if args.mode == "scene" else PROMPT_VERSION,
+        "prompt_version": SCENE_PROMPT_VERSION if args.mode != "crop" else PROMPT_VERSION,
         "max_tokens": MAX_TOKENS,
         "ml_backend": "MLX Metal",
         "runtime": {p: version(p) for p in ("mlx-vlm", "mlx", "torch", "rfdetr", "transformers")},
@@ -473,6 +478,11 @@ def main() -> None:
                             number = player["jersey_candidates"][0]["text"]
                             players_by_number.setdefault(number, player)
                     players = list(players_by_number.values())
+                    status = "ok" if players else "abstained"
+                    error = None
+                elif args.mode == "scene-whole":
+                    raw_output = read_crop(image, game_hints)
+                    players = parse_scene(raw_output)
                     status = "ok" if players else "abstained"
                     error = None
                 else:

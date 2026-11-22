@@ -34,6 +34,14 @@ available in the comparison portal's disagreement filter.
 | RT-DETRv2 + ViTPose + PARSeq + DINOv2 | 100 | 999 | 76 | 26 | 303.8 ms | Best digit-candidate coverage and appearance evidence, but only three candidates scored at least 0.90. |
 | RF-DETR + Qwen2.5-VL 7B MLX | 100 | 885 | 37 | 20 | 13.03 s | Selective human-review candidate. Too slow for bulk OCR and sometimes describes a digit in text while abstaining structurally. |
 
+**Decision:** use Qwen's overlapping **scene-tiles** method as the default player
+recognizer. Keep whole-frame Qwen as the secondary option and crop-based Qwen as
+a diagnostic option. On the 100-image rerun, tiles increased output coverage
+from 178 number reads on 79 images to 236 reads on 94 images. Sample 36 reached
+the expected `5,6,9,12`. The known tradeoff is reduced court-location precision,
+so bench/sideline false positives require subsequent full-frame verification
+and human review.
+
 These intersections with Luna's readable-number sets are sampling diagnostics,
 not precision. None of the six runs had supplied game rosters, team palette
 primers, or libero colors, so no model made a verified team/libero claim. No

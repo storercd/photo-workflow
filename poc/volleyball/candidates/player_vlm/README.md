@@ -1,15 +1,14 @@
 # RF-DETR + Qwen jersey reader
 
-By default, this candidate sends Qwen the complete upright frame and asks for
-legible jersey numbers only from on-court players. The prompt requires a
-systematic left-to-right scan, so small/distant players are not skipped merely
-because the first few reads are easy. The raw structured response is retained
-for review.
+The selected default is the two-pass tiled scene reader (the portal's red Qwen
+model): overlapping left and right 56%-width tiles are analyzed separately,
+then deduplicated. This substantially improved small/distant-number recall in
+the POC and will be the production starting point.
 
-`--mode crop` preserves the original RF-DETR Nano comparison: it ranks COCO
-person detections by confidence times visible area and reads up to three crops
-per frame. Distant subjects, non-player detections, and overlapping players
-can still limit that legacy path.
+Use `--mode scene-whole` for the green Qwen whole-frame comparison, retained as
+the secondary option. `--mode crop` preserves the original RF-DETR Nano
+comparison and requires detector weights. Both non-default modes remain
+selectable for regression tests and future quality tuning.
 
 Run on Apple Silicon from the repository root with the local dataset previews:
 
