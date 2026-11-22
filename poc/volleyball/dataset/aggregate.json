@@ -140,14 +140,15 @@
       "records": 100,
       "unique_samples": 100,
       "statuses": {
-        "abstained": 63,
-        "ok": 37
+        "abstained": 13,
+        "error": 8,
+        "ok": 79
       },
       "top_action_counts": {},
-      "player_observations": 885,
+      "player_observations": 178,
       "latency_ms": {
-        "p50": 13025.6,
-        "p95": 16812.5
+        "p50": 11339.0,
+        "p95": 14880.1
       }
     }
   ],
