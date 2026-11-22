@@ -16,6 +16,7 @@ module_spec.loader.exec_module(player_vlm_run)
 inspect_image = player_vlm_run.inspect_image
 parse = player_vlm_run.parse
 parse_scene = player_vlm_run.parse_scene
+scene_tiles = player_vlm_run.scene_tiles
 
 
 def _reply(**overrides):
@@ -76,6 +77,13 @@ class PlayerReaderTests(unittest.TestCase):
 
         assert [player["jersey_candidates"][0]["text"] for player in players] == ["12", "5"]
         assert all(player["bbox_norm"] is None for player in players)
+
+    def test_scene_tiles_overlap_left_and_right(self):
+        """Cover small players with two magnified overlapping court tiles."""
+        left, right = scene_tiles(Image.new("RGB", (100, 50)))
+
+        assert left[0] == "left" and left[1].size == (56, 50)
+        assert right[0] == "right" and right[1].size == (56, 50)
 
     def test_crop_budget_and_raw_error(self):
         """Keep valid detections and malformed output without assigning identity."""

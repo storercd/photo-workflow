@@ -19,7 +19,7 @@ FALLBACK_REVISION = "462811eef5e83cee4df69ef545b31cd6adf0cc50"
 DETECTOR_URL = "https://repo.roboflow.com/rfdetr/nano_coco/checkpoint_best_regular.pth"
 DETECTOR_SHA256 = "d8d6b9ee57d4d0ed2b1f305163624712a0532cb7bce0c747317984fc5457440d"
 PROMPT_VERSION = "player-jersey-v1"
-SCENE_PROMPT_VERSION = "player-scene-jersey-v1"
+SCENE_PROMPT_VERSION = "player-scene-tiles-v1"
 MAX_TOKENS = 192
 THRESHOLD = 0.4
 MIN_EDGE = 64
@@ -246,6 +246,20 @@ def parse_scene(raw: str) -> list[dict]:
     return players
 
 
+def scene_tiles(image) -> list[tuple[str, object]]:
+    """
+    Split a frame into overlapping court-side tiles for small-number recall.
+
+    Returns:
+        Named left and right image tiles with 12% horizontal overlap.
+    """
+    width, height = image.size
+    return [
+        ("left", image.crop((0, 0, round(width * 0.56), height))),
+        ("right", image.crop((round(width * 0.44), 0, width, height))),
+    ]
+
+
 def boxes(detections, width: int, height: int) -> list[tuple]:
     """Return rank-ordered person boxes and their OCR eligibility."""
     selected = []
@@ -434,8 +448,31 @@ def main() -> None:
                 with Image.open(preview) as source:
                     image = ImageOps.exif_transpose(source).convert("RGB")
                 if args.mode == "scene":
-                    raw_output = read_crop(image, game_hints)
-                    players = parse_scene(raw_output)
+                    raw_output = []
+                    players_by_number = {}
+                    for tile_name, tile in scene_tiles(image):
+                        tile_prompt = SCENE_PROMPT + (
+                            f"\nThis is the {tile_name} overlapping portion of a larger scene. "
+                            "Evaluate every visible person, but report only likely on-court players."
+                        )
+                        raw = generate(
+                            model,
+                            processor,
+                            apply_chat_template(
+                                processor,
+                                model.config,
+                                tile_prompt,
+                                num_images=1,
+                            ),
+                            image=[tile],
+                            max_tokens=MAX_TOKENS,
+                            temperature=0,
+                        ).text
+                        raw_output.append({"tile": tile_name, "output": raw})
+                        for player in parse_scene(raw):
+                            number = player["jersey_candidates"][0]["text"]
+                            players_by_number.setdefault(number, player)
+                    players = list(players_by_number.values())
                     status = "ok" if players else "abstained"
                     error = None
                 else:
@@ -462,6 +499,7 @@ def main() -> None:
                     "primed_teams": sorted(game_hints),
                     "mode": args.mode,
                     "raw_output": raw_output,
+                    "tile_count": 2 if args.mode == "scene" else None,
                 },
                 "error": error,
             }
