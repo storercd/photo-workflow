@@ -62,7 +62,10 @@ def test_review_events_are_append_only_and_latest_wins(portal_root: Path) -> Non
 def test_summary_compares_models_and_luna_against_human_only(portal_root: Path) -> None:
     """Compute candidate agreement and a clearly separate Luna comparison."""
     data = PortalData.load(portal_root)
-    data.append_review("vb-001", {"action": "block", "primary_player": "7"})
+    data.append_review(
+        "vb-001",
+        {"action": "block", "primary_player": "7", "observed_players": ["7"]},
+    )
 
     summary = data.summary()
 
@@ -71,6 +74,9 @@ def test_summary_compares_models_and_luna_against_human_only(portal_root: Path) 
     assert summary["models"]["action_yolo"]["action_correct"] == 0
     assert summary["models"]["action_siglip"]["action_correct"] == 1
     assert summary["models"]["player_parseq"]["primary_player_correct"] == 1
+    assert summary["models"]["player_parseq"]["player_set_exact"] == 1
+    assert summary["models"]["player_parseq"]["player_set_precision"] == 1.0
+    assert summary["models"]["player_parseq"]["player_set_recall"] == 1.0
     assert "not ground truth" in summary["luna_comparison_baseline"]["label"]
     assert summary["luna_comparison_baseline"]["action_correct"] == 0
 

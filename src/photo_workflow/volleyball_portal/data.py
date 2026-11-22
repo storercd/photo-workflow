@@ -198,7 +198,7 @@ class PortalData:
             if top is not None:
                 action_labels.add(str(top["label"]))
             if result.players:
-                player_labels.add(_primary_player_label(result.players[0]))
+                player_labels.update(_player_labels(result.players))
         return len(action_labels) > 1 or len(player_labels) > 1
 
     def has_low_confidence(self, sample_id: str, threshold: float = 0.6) -> bool:
@@ -245,6 +245,8 @@ class PortalData:
         player_confusion: Counter[tuple[str, str]] = Counter()
         action_compared = action_correct = 0
         player_compared = player_correct = 0
+        player_set_compared = player_set_exact = 0
+        predicted_player_total = human_player_total = player_true_positive = 0
         for sample in reviewed:
             result = self.sample_result(sample.sample_id, model_id)
             review = self.reviews[sample.sample_id]
@@ -262,6 +264,18 @@ class PortalData:
                 player_compared += 1
                 player_correct += predicted == human
                 player_confusion[(predicted, human)] += 1
+            if result.track == "player":
+                predicted_numbers = set(_player_labels(result.players))
+                human_numbers = {
+                    str(value)
+                    for value in review.get("observed_players", [])
+                    if value not in (None, "")
+                }
+                player_set_compared += 1
+                player_set_exact += predicted_numbers == human_numbers
+                predicted_player_total += len(predicted_numbers)
+                human_player_total += len(human_numbers)
+                player_true_positive += len(predicted_numbers & human_numbers)
         return {
             "action_compared": action_compared,
             "action_correct": action_correct,
@@ -271,6 +285,14 @@ class PortalData:
             "primary_player_correct": player_correct,
             "primary_player_agreement": _ratio(player_correct, player_compared),
             "primary_player_confusion": _serialize_confusion(player_confusion),
+            "player_set_compared": player_set_compared,
+            "player_set_exact": player_set_exact,
+            "player_set_exact_agreement": _ratio(player_set_exact, player_set_compared),
+            "player_set_predicted": predicted_player_total,
+            "player_set_human": human_player_total,
+            "player_set_true_positive": player_true_positive,
+            "player_set_precision": _ratio(player_true_positive, predicted_player_total),
+            "player_set_recall": _ratio(player_true_positive, human_player_total),
         }
 
     def _luna_stats(self, reviewed: list[Sample]) -> dict[str, Any]:
@@ -475,6 +497,23 @@ def _primary_player_label(player: dict[str, Any]) -> str:
         if player.get(key) not in (None, ""):
             return str(player[key])
     return "abstained"
+
+
+def _player_labels(players: tuple[dict[str, Any], ...]) -> tuple[str, ...]:
+    """
+    Extract the highest-confidence readable number from every player.
+
+    Returns:
+        Unique, numerically sorted jersey strings.
+    """
+    values = {
+        text
+        for player in players
+        if (text := _primary_player_label(player)) != "abstained"
+    }
+    return tuple(
+        sorted(values, key=lambda value: (int(value) if value.isdigit() else 10_000, value))
+    )
 
 
 def _player_confidence(player: dict[str, Any]) -> float | None:
