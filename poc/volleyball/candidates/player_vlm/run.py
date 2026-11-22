@@ -19,6 +19,7 @@ FALLBACK_REVISION = "462811eef5e83cee4df69ef545b31cd6adf0cc50"
 DETECTOR_URL = "https://repo.roboflow.com/rfdetr/nano_coco/checkpoint_best_regular.pth"
 DETECTOR_SHA256 = "d8d6b9ee57d4d0ed2b1f305163624712a0532cb7bce0c747317984fc5457440d"
 PROMPT_VERSION = "player-jersey-v1"
+SCENE_PROMPT_VERSION = "player-scene-jersey-v1"
 MAX_TOKENS = 192
 THRESHOLD = 0.4
 MIN_EDGE = 64
@@ -38,6 +39,30 @@ Return only compact JSON with these fields and no code fences:
 "color":"observed jersey color or unknown","teams":[{"team":"configured ID","score":0.7}],
 "role":"player|libero|non_player|unknown","evidence":"short visual evidence"}
 Example values above are format only, never copy them as predictions."""
+SCENE_PROMPT = """Inspect this volleyball photo as a whole scene. Identify players who are
+ON the playing court, inside the boundary lines, and part of the play.
+Ignore everyone outside the court even if their number is clearly readable:
+bench players, players standing along the sideline or behind the end line,
+players in the substitution zone, warm-up players, anyone behind the
+scorer's table, spectators, coaches, and officials.
+
+For each on-court player, transcribe the whole number on the front or back
+jersey only if physically legible. Never complete a visibly partial number
+and never choose a number because of a roster. If a number is unreadable,
+absent, or cropped, do not report it; instead note it briefly in evidence
+as a partial read. Reporting no numbers is a valid result.
+Scan the court systematically from left to right and inspect every on-court
+person separately, including smaller or more distant players. Do not stop
+after the first few obvious reads. Check both the front and back of each
+jersey where visible, and distinguish similar digits carefully.
+
+A contrasting jersey alone does not mean libero: mark role "libero" only
+on an unambiguous configured libero color match for that team.
+
+Return only compact JSON, no code fences:
+{"players":[{"text":"12","region":"front|back|unknown",
+"role":"player|libero|unknown","evidence":"short visual evidence"}]}
+If no on-court player has a legible number, return {"players":[]}."""
 
 
 def prompt_for(teams: dict) -> str:
@@ -167,6 +192,60 @@ def parse(raw: str, hints: dict) -> tuple[list[dict], list[dict], str, dict]:
     return jerseys[:2], teams[:2], role, evidence
 
 
+def parse_scene(raw: str) -> list[dict]:
+    """
+    Parse whole-scene on-court player output.
+
+    Returns:
+        Portal-compatible player observations without invented boxes.
+
+    Raises:
+        ValueError: If the generated text violates the scene schema.
+    """
+    text = raw.strip()
+    fence = re.fullmatch(r"```(?:json)?\s*(.*?)\s*```", text, flags=re.DOTALL)
+    data = json.loads(fence.group(1) if fence else text)
+    if not isinstance(data, dict) or not isinstance(data.get("players"), list):
+        raise ValueError("scene response must contain a players array")
+    players = []
+    seen = set()
+    for item in data["players"]:
+        if not isinstance(item, dict):
+            raise ValueError("scene player must be an object")
+        number = item.get("text")
+        region = item.get("region")
+        role = item.get("role")
+        evidence = item.get("evidence")
+        if not isinstance(number, str) or not DIGITS.fullmatch(number):
+            raise ValueError(f"invalid scene jersey: {number!r}")
+        if region not in ("front", "back", "unknown"):
+            raise ValueError(f"invalid scene region: {region!r}")
+        if role not in ("player", "libero", "unknown"):
+            raise ValueError(f"invalid scene role: {role!r}")
+        if not isinstance(evidence, str):
+            raise ValueError("scene evidence must be a string")
+        if number in seen:
+            continue
+        seen.add(number)
+        players.append(
+            {
+                "bbox_norm": None,
+                "detector_confidence": None,
+                "jersey_candidates": [{"text": number}],
+                "team_candidates": [],
+                "role": role,
+                "identity_id": None,
+                "identity_score": None,
+                "evidence": {
+                    "region": region,
+                    "visual_observation": evidence,
+                    "ocr_status": "read",
+                },
+            }
+        )
+    return players
+
+
 def boxes(detections, width: int, height: int) -> list[tuple]:
     """Return rank-ordered person boxes and their OCR eligibility."""
     selected = []
@@ -259,16 +338,24 @@ def main() -> None:
     parser.add_argument("--output", type=Path, default=POC / "results/player_vlm.jsonl")
     parser.add_argument("--hints", type=Path)
     parser.add_argument("--limit", type=int)
+    parser.add_argument("--sample-id")
     parser.add_argument("--max-crops", type=int, default=3)
+    parser.add_argument("--mode", choices=("scene", "crop"), default="scene")
     parser.add_argument("--device", choices=("mps", "cpu"), default="mps")
     parser.add_argument("--model", choices=("qwen7b", "smol500m"), default="qwen7b")
-    parser.add_argument("--weights", type=Path, required=True, help="Local RF-DETR Nano checkpoint")
+    parser.add_argument("--weights", type=Path, help="Local RF-DETR Nano checkpoint for crop mode")
     args = parser.parse_args()
     if args.max_crops < 1 or (args.limit is not None and args.limit < 1):
         parser.error("--max-crops and --limit must be positive")
+    if args.mode == "crop" and args.weights is None:
+        parser.error("--weights is required in crop mode")
     hints = read_hints(args.hints)
     manifest = json.loads(args.manifest.read_text())
     rows = manifest["images"][: args.limit]
+    if args.sample_id:
+        rows = [row for row in rows if row["id"] == args.sample_id]
+        if not rows:
+            parser.error(f"Unknown sample ID: {args.sample_id}")
     if manifest["schema"] != "volleyball-poc-dataset/1.0":
         parser.error("Unsupported dataset schema")
     if unknown := set(hints) - {row["luna_source"] for row in manifest["images"]}:
@@ -277,19 +364,23 @@ def main() -> None:
         parser.error(f"Output already exists: {args.output}")
 
     import mlx.core as mx  # noqa: PLC0415
-    import torch  # noqa: PLC0415
     from mlx_vlm import generate, load  # noqa: PLC0415
     from mlx_vlm.prompt_utils import apply_chat_template  # noqa: PLC0415
     from PIL import Image, ImageOps  # noqa: PLC0415
-    from rfdetr import RFDETRNano  # noqa: PLC0415
 
-    with args.weights.open("rb") as source:
-        weights_sha = hashlib.file_digest(source, "sha256").hexdigest()
-    if weights_sha != DETECTOR_SHA256:
-        parser.error("RF-DETR weights SHA-256 does not match the Nano COCO checkpoint")
-    torch.set_num_threads(2)
     start = time.perf_counter()
-    detector = RFDETRNano(pretrain_weights=str(args.weights.resolve()), device=args.device)
+    detector = None
+    weights_sha = None
+    if args.mode == "crop":
+        import torch  # noqa: PLC0415
+        from rfdetr import RFDETRNano  # noqa: PLC0415
+
+        with args.weights.open("rb") as source:
+            weights_sha = hashlib.file_digest(source, "sha256").hexdigest()
+        if weights_sha != DETECTOR_SHA256:
+            parser.error("RF-DETR weights SHA-256 does not match the Nano COCO checkpoint")
+        torch.set_num_threads(2)
+        detector = RFDETRNano(pretrain_weights=str(args.weights.resolve()), device=args.device)
     model_id, revision = (
         (MODEL, REVISION)
         if args.model == "qwen7b"
@@ -302,7 +393,8 @@ def main() -> None:
     print(f"Loaded detector and VLM in {time.perf_counter() - start:.1f}s", flush=True)
 
     def read_crop(crop, team_hints):
-        prompt = apply_chat_template(processor, model.config, prompt_for(team_hints), num_images=1)
+        prompt_text = SCENE_PROMPT if args.mode == "scene" else prompt_for(team_hints)
+        prompt = apply_chat_template(processor, model.config, prompt_text, num_images=1)
         return generate(
             model, processor, prompt, image=[crop], max_tokens=MAX_TOKENS, temperature=0
         ).text
@@ -311,12 +403,12 @@ def main() -> None:
         "checkpoint": model_id,
         "revision": revision,
         "license": "Apache-2.0",
-        "prompt_version": PROMPT_VERSION,
+        "prompt_version": SCENE_PROMPT_VERSION if args.mode == "scene" else PROMPT_VERSION,
         "max_tokens": MAX_TOKENS,
         "ml_backend": "MLX Metal",
         "runtime": {p: version(p) for p in ("mlx-vlm", "mlx", "torch", "rfdetr", "transformers")},
         "python": platform.python_version(),
-        "detector": "RFDETRNano/COCO",
+        "detector": "RFDETRNano/COCO" if args.mode == "crop" else None,
         "detector_checkpoint": DETECTOR_URL,
         "detector_checkpoint_sha256": weights_sha,
         "detector_license": "Apache-2.0",
@@ -341,9 +433,16 @@ def main() -> None:
                     raise ValueError("preview SHA-256 does not match manifest")
                 with Image.open(preview) as source:
                     image = ImageOps.exif_transpose(source).convert("RGB")
-                status, players, error = inspect_image(
-                    image, detector, read_crop, game_hints, args.max_crops
-                )
+                if args.mode == "scene":
+                    raw_output = read_crop(image, game_hints)
+                    players = parse_scene(raw_output)
+                    status = "ok" if players else "abstained"
+                    error = None
+                else:
+                    raw_output = None
+                    status, players, error = inspect_image(
+                        image, detector, read_crop, game_hints, args.max_crops
+                    )
             except (OSError, ValueError, RuntimeError) as exc:
                 status, players, error = "error", [], f"{type(exc).__name__}: {exc}"
             record = {
@@ -361,6 +460,8 @@ def main() -> None:
                         "RF-DETR confidence and uncalibrated VLM self-reported scores"
                     ),
                     "primed_teams": sorted(game_hints),
+                    "mode": args.mode,
+                    "raw_output": raw_output,
                 },
                 "error": error,
             }

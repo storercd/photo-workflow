@@ -1,11 +1,15 @@
 # RF-DETR + Qwen jersey reader
 
-This candidate ranks RF-DETR Nano COCO person detections by confidence times
-visible area. It reads up to three crops per frame; both crop edges must be at
-least 64 px. Whole-person crops preserve tricky poses and are resized to fit
-560 px. Distant subjects, non-player detections, and overlapping players can
-still limit reliability. The original prediction and abstention or error
-reason are retained for review.
+By default, this candidate sends Qwen the complete upright frame and asks for
+legible jersey numbers only from on-court players. The prompt requires a
+systematic left-to-right scan, so small/distant players are not skipped merely
+because the first few reads are easy. The raw structured response is retained
+for review.
+
+`--mode crop` preserves the original RF-DETR Nano comparison: it ranks COCO
+person detections by confidence times visible area and reads up to three crops
+per frame. Distant subjects, non-player detections, and overlapping players
+can still limit that legacy path.
 
 Run on Apple Silicon from the repository root with the local dataset previews:
 
@@ -18,7 +22,9 @@ curl -fL https://repo.roboflow.com/rfdetr/nano_coco/checkpoint_best_regular.pth 
   -o "$HOME/.cache/rf-detr-nano.pth"
 hf download mlx-community/Qwen2.5-VL-7B-Instruct-4bit \
   --revision fdcc572e8b05ba9daeaf71be8c9e4267c826ff9b
-python "$C/run.py" --weights "$HOME/.cache/rf-detr-nano.pth"
+python "$C/run.py"
+# Legacy crop benchmark:
+# python "$C/run.py" --mode crop --weights "$HOME/.cache/rf-detr-nano.pth"
 python -m unittest poc.volleyball.candidates.player_vlm.test_run
 ```
 

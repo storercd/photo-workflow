@@ -15,6 +15,7 @@ player_vlm_run = importlib.util.module_from_spec(module_spec)
 module_spec.loader.exec_module(player_vlm_run)
 inspect_image = player_vlm_run.inspect_image
 parse = player_vlm_run.parse
+parse_scene = player_vlm_run.parse_scene
 
 
 def _reply(**overrides):
@@ -49,6 +50,32 @@ class PlayerReaderTests(unittest.TestCase):
         for value in ("7?", "ABC", "123", "７", 7):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 parse(_reply(jersey=[{"text": value, "score": 0.9}]), {})
+
+    def test_scene_prompt_preserves_whole_frame_read_without_box(self):
+        """Keep all scene-level jersey reads without inventing detections."""
+        players = parse_scene(
+            json.dumps(
+                {
+                    "players": [
+                        {
+                            "text": "12",
+                            "region": "back",
+                            "role": "player",
+                            "evidence": "visible from across the court",
+                        },
+                        {
+                            "text": "5",
+                            "region": "front",
+                            "role": "player",
+                            "evidence": "front number is clear",
+                        },
+                    ]
+                }
+            )
+        )
+
+        assert [player["jersey_candidates"][0]["text"] for player in players] == ["12", "5"]
+        assert all(player["bbox_norm"] is None for player in players)
 
     def test_crop_budget_and_raw_error(self):
         """Keep valid detections and malformed output without assigning identity."""
