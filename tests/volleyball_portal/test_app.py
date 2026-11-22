@@ -20,6 +20,12 @@ def test_window_shows_all_models_and_saves_review(portal_root: Path) -> None:
     window = VolleyballPortalWindow(PortalData.load(portal_root))
 
     assert window.position_label.text().startswith("vb-001")
+    assert not window.show_details.isChecked()
+    assert "PLAYERS" in window.canvas.quick_summary.text()
+    assert "Luna:" in window.canvas.quick_summary.text()
+    assert "ACTIONS" in window.canvas.quick_summary.text()
+    assert "Human:</b> None" in window.canvas.quick_summary.text()
+    window.show_details.setChecked(True)
     assert window.cards_layout.count() >= 5
     window.action_input.setCurrentText("block")
     window.primary_player_input.setText("12")
@@ -49,6 +55,7 @@ def test_action_and_player_toggles_filter_overlays_and_cards(portal_root: Path) 
     """Hide one track at a time without changing the other overlays."""
     app = QApplication.instance() or QApplication([])
     window = VolleyballPortalWindow(PortalData.load(portal_root))
+    window.show_details.setChecked(True)
 
     window.show_action_overlays.setChecked(False)
     assert all("action_" not in box.label for box in window.canvas.boxes)
@@ -64,6 +71,7 @@ def test_player_numbers_and_model_card_colors_are_exposed(portal_root: Path) -> 
     """Show the selected number and use the same model color below the image."""
     app = QApplication.instance() or QApplication([])
     window = VolleyballPortalWindow(PortalData.load(portal_root))
+    window.show_details.setChecked(True)
 
     parseq_box = next(box for box in window.canvas.boxes if "player_parseq" in box.label)
     assert parseq_box.jersey_number == "7"
@@ -75,5 +83,19 @@ def test_player_numbers_and_model_card_colors_are_exposed(portal_root: Path) -> 
         if result.model_id == "player_parseq"
     )
     assert _model_color(result.model_id, window.data) == parseq_box.color
+    window.close()
+    del app
+
+
+def test_simple_mode_defaults_to_guesses_without_boxes(portal_root: Path) -> None:
+    """Keep the default view focused on player/action guesses."""
+    app = QApplication.instance() or QApplication([])
+    window = VolleyballPortalWindow(PortalData.load(portal_root))
+
+    assert not window.show_details.isChecked()
+    assert not window.canvas.boxes
+    assert not window.cards_area.isVisible()
+    assert "PARSeq:</b> 7" in window.canvas.quick_summary.text()
+    assert "PaddleOCR" not in window.canvas.quick_summary.text()
     window.close()
     del app

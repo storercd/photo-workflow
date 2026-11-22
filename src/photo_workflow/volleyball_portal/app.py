@@ -73,6 +73,14 @@ class ImageCanvas(QWidget):
         self.pixmap = QPixmap()
         self.message = "No preview available"
         self.boxes: list[OverlayBox] = []
+        self.quick_summary = QLabel(self)
+        self.quick_summary.setWordWrap(True)
+        self.quick_summary.setTextFormat(Qt.TextFormat.RichText)
+        self.quick_summary.setMargin(8)
+        self.quick_summary.setStyleSheet(
+            "QLabel { background: rgba(25, 29, 34, 220); border-radius: 6px; }"
+        )
+        self.quick_summary.hide()
         self.setMinimumSize(520, 420)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
 
@@ -82,6 +90,22 @@ class ImageCanvas(QWidget):
         self.pixmap = QPixmap(str(path)) if path.is_file() else QPixmap()
         self.message = "No preview available" if self.pixmap.isNull() else ""
         self.update()
+
+    def set_quick_summary(self, lines: list[tuple[str, QColor | None]]) -> None:
+        """Show a compact color-coded model guess summary in the image corner."""
+        if not lines:
+            self.quick_summary.hide()
+            return
+        html = "<br>".join(
+            f'<span style="color:{color.name() if color else "#f2f4f7"}">'
+            f"<b>{title}</b> {value}</span>"
+            for title, value, color in lines
+        )
+        self.quick_summary.setText(html)
+        self.quick_summary.resize(self.quick_summary.sizeHint())
+        self.quick_summary.move(10, 10)
+        self.quick_summary.show()
+        self.quick_summary.raise_()
 
     def paintEvent(self, event) -> None:
         """Draw the image and model-provided normalized boxes."""
@@ -273,6 +297,11 @@ class VolleyballPortalWindow(QMainWindow):
         self.show_player_overlays.toggled.connect(lambda _checked: self._show_current())
         layout.addWidget(self.show_action_overlays)
         layout.addWidget(self.show_player_overlays)
+        self.show_details = QCheckBox("Details")
+        self.show_details.setChecked(False)
+        self.show_details.setToolTip("Show bounding boxes and full model result cards")
+        self.show_details.toggled.connect(lambda _checked: self._show_current())
+        layout.addWidget(self.show_details)
         layout.addStretch()
         layout.addWidget(refresh)
         layout.addWidget(summary)
@@ -342,34 +371,50 @@ class VolleyballPortalWindow(QMainWindow):
         if sample is None:
             self.position_label.setText("No samples match this filter")
             self.canvas.set_image(Path(), ())
+            self.canvas.set_quick_summary([])
             self._replace_cards(())
             return
         self.position_label.setText(
             f"{sample.sample_id} · {self.current_index + 1}/{len(self.visible_samples)}"
         )
         results = self.data.results.get(sample.sample_id, {})
-        boxes = _result_boxes(
-            results,
-            show_actions=self.show_action_overlays.isChecked(),
-            show_players=self.show_player_overlays.isChecked(),
+        boxes = (
+            _result_boxes(
+                results,
+                show_actions=self.show_action_overlays.isChecked(),
+                show_players=self.show_player_overlays.isChecked(),
+            )
+            if self.show_details.isChecked()
+            else []
         )
         self.canvas.set_image(sample.preview_path, boxes)
-        cards = [CandidateCard("Luna · comparison baseline (not ground truth)", None)]
-        luna_text = cards[0].findChild(QLabel)
-        if luna_text is not None:
-            luna_text.setText(_format_luna(sample.luna))
-        for result_id in self.data.model_ids:
-            result = self.data.sample_result(sample.sample_id, result_id)
-            if result is None:
-                continue
-            if result.track == "action" and not self.show_action_overlays.isChecked():
-                continue
-            if result.track == "player" and not self.show_player_overlays.isChecked():
-                continue
-            cards.append(
-                CandidateCard(result_id, result, _model_color(result.model_id, self.data))
+        self.canvas.set_quick_summary(
+            _quick_summary(
+                sample,
+                self.data,
+                show_actions=self.show_action_overlays.isChecked(),
+                show_players=self.show_player_overlays.isChecked(),
             )
+        )
+        cards: list[QWidget] = []
+        if self.show_details.isChecked():
+            cards.append(CandidateCard("Luna · comparison baseline (not ground truth)", None))
+            luna_text = cards[0].findChild(QLabel)
+            if luna_text is not None:
+                luna_text.setText(_format_luna(sample.luna))
+            for result_id in self.data.model_ids:
+                result = self.data.sample_result(sample.sample_id, result_id)
+                if result is None:
+                    continue
+                if result.track == "action" and not self.show_action_overlays.isChecked():
+                    continue
+                if result.track == "player" and not self.show_player_overlays.isChecked():
+                    continue
+                cards.append(
+                    CandidateCard(result_id, result, _model_color(result.model_id, self.data))
+                )
         self._replace_cards(cards)
+        self.cards_area.setVisible(self.show_details.isChecked())
         self._populate_review(sample.sample_id)
         self._update_status()
 
@@ -598,6 +643,102 @@ def _model_color(model_id: str, data: PortalData) -> QColor:
         }
     )
     return BOX_COLORS[model_ids.index(model_id) % len(BOX_COLORS)]
+
+
+def _quick_summary(
+    sample: Sample,
+    data: PortalData,
+    *,
+    show_actions: bool,
+    show_players: bool,
+) -> list[tuple[str, str, QColor | None]]:
+    """
+    Format the at-a-glance model guesses for the current sample.
+
+    Returns:
+        Heading/model lines with their stable display colors.
+    """
+    lines: list[tuple[str, str, QColor | None]] = []
+    if show_players:
+        lines.append(("PLAYERS", "", None))
+        luna_numbers = sample.luna.get("observed_players") or []
+        lines.append(("Luna:", _display_list(luna_numbers), None))
+        for result_id in data.model_ids:
+            result = data.sample_result(sample.sample_id, result_id)
+            if result is not None and result.track == "player":
+                numbers = sorted(
+                    {
+                        number
+                        for player in result.players
+                        if (number := _top_jersey_number(player)) is not None
+                    },
+                    key=_numeric_number,
+                )
+                lines.append(
+                    (
+                        f"{_short_model_name(result.model_id)}:",
+                        _display_list(numbers),
+                        _model_color(result.model_id, data),
+                    )
+                )
+        review = data.reviews.get(sample.sample_id, {})
+        lines.append(("Human:", _display_list(review.get("observed_players")), None))
+    if show_actions:
+        lines.append(("ACTIONS", "", None))
+        lines.append(("Luna:", _display_list([sample.luna.get("action")]), None))
+        for result_id in data.model_ids:
+            result = data.sample_result(sample.sample_id, result_id)
+            if result is not None and result.track == "action":
+                action = result.top_action
+                lines.append(
+                    (
+                        f"{_short_model_name(result.model_id)}:",
+                        str(action.get("label")) if action else "None",
+                        _model_color(result.model_id, data),
+                    )
+                )
+        review = data.reviews.get(sample.sample_id, {})
+        lines.append(("Human:", _display_list([review.get("action")]), None))
+    return lines
+
+
+def _short_model_name(model_id: str) -> str:
+    """Return a compact display name for common POC model identifiers."""
+    lowered = model_id.casefold()
+    if "siglip" in lowered:
+        return "SigLIP"
+    if "qwen" in lowered or "qwen2.5" in lowered:
+        return "Qwen"
+    if "parseq" in lowered:
+        return "PARSeq"
+    if "paddleocr" in lowered:
+        return "PaddleOCR"
+    if "yolo" in lowered or "volleytrack" in lowered:
+        return "YOLO"
+    return model_id.rsplit("/", 1)[-1]
+
+
+def _display_list(values: Any) -> str:
+    """
+    Format a compact comma-separated guess list.
+
+    Returns:
+        The display value, or ``None`` for an empty guess list.
+    """
+    if not isinstance(values, (list, tuple)):
+        return "None"
+    display = [str(value) for value in values if value not in (None, "")]
+    return ", ".join(display) if display else "None"
+
+
+def _numeric_number(value: str) -> tuple[int, str]:
+    """
+    Return a numeric sort key for a jersey guess.
+
+    Returns:
+        A numeric key followed by the original value as a tie-breaker.
+    """
+    return (int(value), value) if value.isdigit() else (10_000, value)
 
 
 def _top_jersey_number(player: dict[str, Any]) -> str | None:
