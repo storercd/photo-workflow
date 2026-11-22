@@ -119,11 +119,6 @@ class ImageCanvas(QWidget):
                 continue
             painter.setPen(overlay.color)
             painter.drawRect(rectangle)
-            text_rectangle = painter.boundingRect(rectangle, 0, overlay.label)
-            text_rectangle.moveTopLeft(rectangle.topLeft())
-            text_rectangle.adjust(-2, -1, 4, 1)
-            painter.fillRect(text_rectangle, QColor(25, 29, 34, 220))
-            painter.drawText(text_rectangle, Qt.AlignmentFlag.AlignCenter, overlay.label)
             if overlay.jersey_number:
                 self._draw_badge(painter, rectangle, overlay)
 
