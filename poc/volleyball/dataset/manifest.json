@@ -476,6 +476,8 @@
       "raw_path": "/Volumes/photo-archive/2026/10/20261019-ehs-volleyball/20261019_191750_75_CDS14375.CR3",
       "preview_path": "previews/vb-023-20261019_191750_75_CDS14375.jpg",
       "preview_sha256": "2c8df2f45f59521e49d9ff369099950f70c125cd109933727c30992f636104ad",
+      "orientation": 8,
+      "model_input_oriented": false,
       "luna": {
         "file": "20261019_191750_75_CDS14375-82d3be732a91f5d6.jpg",
         "action": "serve",
