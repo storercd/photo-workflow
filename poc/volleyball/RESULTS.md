@@ -16,14 +16,17 @@ candidate's `README.md`.
 | Candidate | Valid rows | Accepted | Top/accepted labels matching Luna | Median latency | Assessment |
 | --- | ---: | ---: | ---: | ---: | --- |
 | SigLIP 2 | 100 | 0 (uncalibrated) | 28/100 raw top labels | 33.7 ms | Excellent local throughput and score vectors, but the zero-shot margin is not independently calibrated. |
-| Qwen2.5-VL 7B MLX | 100 | 31 | 15/31 | 16.26 s | Useful as a slow second opinion. Strict output validation rejected 63 records, mostly a native bounding-box key mismatch; this is a contract/prompt issue, not necessarily an action-quality measurement. |
+| Qwen2.5-VL 7B MLX | 100 | 64 | 37/64 | 9.88 s | Strongest action candidate on the Luna comparison baseline. Accepting Qwen's native `bbox_2d` reduced schema errors from 63 to 6 and revealed 30 explicit abstentions. |
 | VolleyTrack YOLO | 100 | 3 | 1/3 | 199.9 ms | Current public checkpoint is not viable as a primary tagger on these photos: 97 abstentions and only 3 detections. Publicly advertised original YOLO11 weights were unavailable. |
 
 SigLIP's `100 abstained` status is intentional: it retained all scores but did
 not claim a confidence threshold. Its displayed raw top labels can seed human
 review and later threshold calibration.
 
-There are 20 images where accepted/raw model action outputs disagree. Those are
+Qwen's main baseline confusions are serve/set and tip/block. These are
+semantically adjacent still-frame ambiguities and should be resolved by human
+review rather than using Luna as truth. There are 20 images where accepted/raw
+model action outputs disagree. Those are
 available in the comparison portal's disagreement filter.
 
 ## Player and jersey identification

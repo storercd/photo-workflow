@@ -44,23 +44,24 @@
       "records": 100,
       "unique_samples": 100,
       "statuses": {
-        "abstained": 6,
-        "error": 63,
-        "ok": 31
+        "abstained": 30,
+        "error": 6,
+        "ok": 64
       },
       "top_action_counts": {
-        "none": 69,
-        "attack": 7,
-        "block": 5,
-        "celebration": 2,
-        "dig": 4,
-        "serve": 10,
-        "set": 3
+        "none": 36,
+        "attack": 6,
+        "block": 13,
+        "celebration": 8,
+        "dig": 5,
+        "pass": 4,
+        "serve": 17,
+        "set": 11
       },
       "player_observations": 0,
       "latency_ms": {
-        "p50": 16490.584,
-        "p95": 25288.978
+        "p50": 9883.928,
+        "p95": 12065.838
       }
     },
     {
@@ -150,29 +151,80 @@
         "p50": 11339.0,
         "p95": 14880.1
       }
+    },
+    {
+      "file": "player_vlm_tiled.jsonl",
+      "models": [
+        "Qwen scene tiles"
+      ],
+      "tracks": [
+        "player"
+      ],
+      "records": 100,
+      "unique_samples": 100,
+      "statuses": {
+        "abstained": 1,
+        "error": 5,
+        "ok": 94
+      },
+      "top_action_counts": {},
+      "player_observations": 236,
+      "latency_ms": {
+        "p50": 14065.1,
+        "p95": 19321.0
+      }
     }
   ],
-  "action_disagreement_count": 20,
+  "action_disagreement_count": 36,
   "action_disagreements": {
     "vb-002": {
       "google/siglip2-base-patch16-224": "tip",
+      "mlx-community/Qwen2.5-VL-7B-Instruct-4bit": "serve"
+    },
+    "vb-008": {
+      "google/siglip2-base-patch16-224": "block",
       "mlx-community/Qwen2.5-VL-7B-Instruct-4bit": "serve"
     },
     "vb-011": {
       "google/siglip2-base-patch16-224": "block",
       "mlx-community/Qwen2.5-VL-7B-Instruct-4bit": "celebration"
     },
+    "vb-015": {
+      "google/siglip2-base-patch16-224": "serve",
+      "mlx-community/Qwen2.5-VL-7B-Instruct-4bit": "pass"
+    },
+    "vb-021": {
+      "google/siglip2-base-patch16-224": "huddle",
+      "mlx-community/Qwen2.5-VL-7B-Instruct-4bit": "celebration"
+    },
     "vb-022": {
       "google/siglip2-base-patch16-224": "block",
       "mlx-community/Qwen2.5-VL-7B-Instruct-4bit": "attack"
+    },
+    "vb-023": {
+      "google/siglip2-base-patch16-224": "attack",
+      "mlx-community/Qwen2.5-VL-7B-Instruct-4bit": "set"
+    },
+    "vb-028": {
+      "google/siglip2-base-patch16-224": "serve",
+      "mlx-community/Qwen2.5-VL-7B-Instruct-4bit": "set"
+    },
+    "vb-030": {
+      "google/siglip2-base-patch16-224": "attack",
+      "mlx-community/Qwen2.5-VL-7B-Instruct-4bit": "set",
+      "volleytrack/action_detection_3": "attack"
     },
     "vb-032": {
       "google/siglip2-base-patch16-224": "block",
       "volleytrack/action_detection_3": "serve"
     },
+    "vb-034": {
+      "google/siglip2-base-patch16-224": "attack",
+      "mlx-community/Qwen2.5-VL-7B-Instruct-4bit": "set"
+    },
     "vb-035": {
       "google/siglip2-base-patch16-224": "block",
-      "mlx-community/Qwen2.5-VL-7B-Instruct-4bit": "serve"
+      "mlx-community/Qwen2.5-VL-7B-Instruct-4bit": "set"
     },
     "vb-040": {
       "google/siglip2-base-patch16-224": "block",
@@ -198,17 +250,41 @@
       "google/siglip2-base-patch16-224": "block",
       "mlx-community/Qwen2.5-VL-7B-Instruct-4bit": "attack"
     },
+    "vb-052": {
+      "google/siglip2-base-patch16-224": "block",
+      "mlx-community/Qwen2.5-VL-7B-Instruct-4bit": "set"
+    },
+    "vb-053": {
+      "google/siglip2-base-patch16-224": "serve",
+      "mlx-community/Qwen2.5-VL-7B-Instruct-4bit": "celebration"
+    },
     "vb-054": {
       "google/siglip2-base-patch16-224": "block",
       "mlx-community/Qwen2.5-VL-7B-Instruct-4bit": "serve"
+    },
+    "vb-055": {
+      "google/siglip2-base-patch16-224": "serve",
+      "mlx-community/Qwen2.5-VL-7B-Instruct-4bit": "pass"
+    },
+    "vb-060": {
+      "google/siglip2-base-patch16-224": "block",
+      "mlx-community/Qwen2.5-VL-7B-Instruct-4bit": "celebration"
     },
     "vb-063": {
       "google/siglip2-base-patch16-224": "serve",
       "mlx-community/Qwen2.5-VL-7B-Instruct-4bit": "set"
     },
+    "vb-064": {
+      "google/siglip2-base-patch16-224": "serve",
+      "mlx-community/Qwen2.5-VL-7B-Instruct-4bit": "pass"
+    },
     "vb-070": {
       "google/siglip2-base-patch16-224": "block",
       "mlx-community/Qwen2.5-VL-7B-Instruct-4bit": "serve"
+    },
+    "vb-082": {
+      "google/siglip2-base-patch16-224": "block",
+      "mlx-community/Qwen2.5-VL-7B-Instruct-4bit": "set"
     },
     "vb-086": {
       "google/siglip2-base-patch16-224": "attack",
@@ -216,6 +292,10 @@
     },
     "vb-089": {
       "google/siglip2-base-patch16-224": "serve",
+      "mlx-community/Qwen2.5-VL-7B-Instruct-4bit": "set"
+    },
+    "vb-090": {
+      "google/siglip2-base-patch16-224": "block",
       "mlx-community/Qwen2.5-VL-7B-Instruct-4bit": "set"
     },
     "vb-092": {
@@ -230,10 +310,18 @@
       "google/siglip2-base-patch16-224": "block",
       "mlx-community/Qwen2.5-VL-7B-Instruct-4bit": "attack"
     },
+    "vb-098": {
+      "google/siglip2-base-patch16-224": "serve",
+      "mlx-community/Qwen2.5-VL-7B-Instruct-4bit": "pass"
+    },
+    "vb-099": {
+      "google/siglip2-base-patch16-224": "attack",
+      "mlx-community/Qwen2.5-VL-7B-Instruct-4bit": "serve"
+    },
     "vb-100": {
       "google/siglip2-base-patch16-224": "serve",
       "mlx-community/Qwen2.5-VL-7B-Instruct-4bit": "dig"
     }
   },
-  "total_result_records": 600
+  "total_result_records": 700
 }
