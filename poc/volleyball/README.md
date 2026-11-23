@@ -170,6 +170,20 @@ Run the focused tests with:
 uv run pytest tests/volleyball_portal
 ```
 
+To reproduce the Qwen performance comparison against the fixed local action
+samples:
+
+```bash
+/path/to/vlm-env/bin/python poc/volleyball/benchmark_parallel.py \
+  --mode sequential --count 12 --output /tmp/qwen-sequential.json
+/path/to/vlm-env/bin/python poc/volleyball/benchmark_parallel.py \
+  --mode batch --batch-size 4 --count 12 --output /tmp/qwen-batch.json
+```
+
+The batch mode intentionally records the MLX-VLM/Qwen compatibility result.
+Two-process sharding is benchmarked by running the sequential mode twice with
+`--offset 0 --count 6` and `--offset 6 --count 6` in parallel.
+
 ## Model and dataset provenance
 
 - Luna V1: `docs/photo-action-tagging-v1.md`

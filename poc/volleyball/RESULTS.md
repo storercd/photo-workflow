@@ -86,3 +86,24 @@ ignored `dataset/reviews.jsonl`.
 
 No human-review labels existed at benchmark completion, so this report does not
 claim winner-level accuracy or production readiness.
+
+## Parallel-processing benchmark
+
+On an Apple M3 Pro with 36 GiB unified memory, 12 action samples were processed
+with `mlx-vlm` 0.8.0 and Qwen2.5-VL 7B 4-bit:
+
+| Strategy | Wall time | Throughput | Peak MLX memory | Output stability |
+| --- | ---: | ---: | ---: | ---: |
+| One resident model, sequential requests | 116.5 s | 0.103 samples/s | 6.47 GB | baseline |
+| Two resident model processes, six images each | 114.1 s | 0.105 samples/s | 12.94 GB combined | 12/12 exact text matches |
+| Native `batch_generate` | failed before inference | n/a | n/a | n/a |
+
+The sharded run added only **2.1% throughput** while doubling model memory.
+Contention on the single Metal/GPU path dominated, so it is not the selected
+default. Native batching at batch sizes 2 and 4 hit an `image_grid_thw` indexing
+error in MLX-VLM/Qwen processing before generation.
+
+Keep one resident model and sequential requests for correctness and memory
+efficiency. Revisit true batching only after the MLX-VLM/Qwen processor supports
+it; rerun the benchmark after runtime upgrades rather than assuming batching
+will help.
