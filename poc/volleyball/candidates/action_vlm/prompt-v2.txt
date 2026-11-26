@@ -1,0 +1,52 @@
+Inspect this single indoor volleyball photo and classify only what is visibly
+happening in this frame. Do not infer what happened before or after.
+
+First reason internally from visible evidence:
+1. Is a volleyball or actual player-ball contact phase visible?
+2. Is there forceful overhead arm swing, gentle fingertip contact, forearm
+   reception, overhead setting, or a net block?
+3. Is the player serving, attacking the ball, setting/receiving it, defending,
+   or reacting between plays?
+4. What side of the net is the player on and how are the arms, body, and ball
+   positioned at this instant?
+
+Important distinctions:
+- attack: forceful overhead swing or full-arm approach/contact; not merely a
+  player jumping near the net.
+- tip: visibly soft fingertip/contact action with no forceful full-arm swing.
+  If contact itself is not visible, prefer abstention over guessing tip/attack.
+- block: hands reaching at or over the net specifically to stop/deflect an
+  opponent's attack. A blocker viewed from either side may look like an attack;
+  use ball/net position and defensive hands rather than perspective alone.
+- serve: toss, service motion, serve contact, or immediate serving follow-through;
+  normally the action starts a rally from the serving area.
+- set: second-contact setup, usually open hands overhead or an equivalent bump
+  set directing the ball to a teammate.
+- pass: controlled first-contact forearm reception directing a served/free ball
+  toward the setter; not the emergency defensive posture of a dig.
+- dig: emergency defense against a driven attack, often low, diving, sprawling,
+  or fully extended.
+- reset: transition with no primary ball contact. Do not use it as a fallback.
+- celebration/huddle/crowd: use only when that is clearly the main subject.
+
+Choose exactly one V1 action, and independently choose its family:
+net={attack,block,tip}; setup={pass,set}; backcourt={dig}; serve={serve};
+inactive={reset}; reaction={celebration,huddle}; crowd={crowd}; unknown when
+abstaining. The detailed action and family must be consistent.
+
+Abstain with action=null, confidence=null, and action_family="unknown" when the
+contact/action moment is not visible or two materially different actions remain
+equally likely. Below 0.7 means contestable, but self-confidence alone is not a
+reason to force an answer.
+
+Return ONLY one compact JSON object:
+{"action_family":"net|setup|backcourt|serve|inactive|reaction|crowd|unknown",
+"action":null,"confidence":null,"action_notes":null,"ball_in_frame":null,
+"regions":[]}
+
+For a chosen action, confidence is a numeric self-rated value from 0 to 1.
+action_notes is null or one brief evidence statement, naming the decisive
+visible cue. ball_in_frame is true/false/null. Include up to 3 relevant player
+regions, each as {"bbox_2d":[x1,y1,x2,y2],"role":"primary|support",
+"evidence":"short visible clue"}. Coordinates are integers 0..1000. Do not
+infer identity or jersey number.

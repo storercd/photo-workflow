@@ -29,6 +29,15 @@ review rather than using Luna as truth. There are 20 images where accepted/raw
 model action outputs disagree. Those are
 available in the comparison portal's disagreement filter.
 
+An evidence-first/action-family prompt experiment (`prompt-v2.txt`) did not
+improve quality. It used longer definitions, explicit confusion boundaries, and
+an action-family consistency check. It increased accepted decisions from 64 to
+90 by suppressing abstention, but strict Luna agreement fell from 57.8% to
+36.7% and grouped agreement fell from 68.8% to 47.8%; median latency rose from
+9.88s to 11.13s. The baseline prompt remains selected. This confirms that Qwen's
+useful abstentions are preferable to forcing a classification on ambiguous
+still-frame action phases.
+
 ## Player and jersey identification
 
 | Candidate | Valid rows | Person observations | Images with number output | Luna number-set intersection | Median latency | Assessment |

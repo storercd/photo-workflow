@@ -20,7 +20,8 @@ ROOT = Path(__file__).resolve().parents[2]
 MODEL = "mlx-community/Qwen2.5-VL-7B-Instruct-4bit"
 REVISION = "fdcc572e8b05ba9daeaf71be8c9e4267c826ff9b"
 PROMPT_VERSION = "volleyball-vlm/1.0"
-PROMPT = Path(__file__).with_name("prompt.txt").read_text().strip()
+DEFAULT_PROMPT_PATH = Path(__file__).with_name("prompt.txt")
+PROMPT = DEFAULT_PROMPT_PATH.read_text().strip()
 LABELS = frozenset("serve pass set attack dig block tip reset celebration huddle crowd".split())
 MIN_SCORE = 0.7
 MAX_TOKENS = 420
@@ -121,15 +122,28 @@ def _valid_score(score: Any) -> bool:
 
 
 def _action(payload: Any) -> tuple[str | None, float | None]:
-    if not isinstance(payload, dict) or set(payload) != {
-        "action", "confidence", "action_notes", "ball_in_frame", "regions"
-    }:
+    expected = {"action", "confidence", "action_notes", "ball_in_frame", "regions"}
+    if not isinstance(payload, dict) or set(payload) not in (expected, expected | {"action_family"}):
         raise ValueError("unexpected action response fields")
     label, score = payload["action"], payload["confidence"]
+    family = payload.get("action_family")
+    family_values = {
+        "net": {"attack", "block", "tip"},
+        "setup": {"pass", "set"},
+        "backcourt": {"dig"},
+        "serve": {"serve"},
+        "inactive": {"reset"},
+        "reaction": {"celebration", "huddle"},
+        "crowd": {"crowd"},
+    }
     if label is None and score is None:
+        if family is not None and family != "unknown":
+            raise ValueError("abstained action must have unknown action_family")
         return None, None
     if not isinstance(label, str) or label not in LABELS or not _valid_score(score):
         raise ValueError("invalid V1 action or confidence")
+    if family is not None and label not in family_values.get(str(family), set()):
+        raise ValueError("action and action_family disagree")
     return label, score
 
 
@@ -178,7 +192,11 @@ def adapt(record: dict[str, Any], parsed: Any) -> None:
 class LocalVLM:
     """MLX Metal inference using the immutable, cached model snapshot."""
 
-    def __init__(self) -> None:
+    def __init__(
+        self,
+        prompt: str = PROMPT,
+        prompt_version: str = PROMPT_VERSION,
+    ) -> None:
         """
         Load the checkpoint, prepare the processor, and format the image-only prompt.
 
@@ -195,7 +213,7 @@ class LocalVLM:
         snapshot = snapshot_download(MODEL, revision=REVISION, local_files_only=True)
         self.model, self.processor = load(snapshot)
         self.formatted_prompt = apply_chat_template(
-            self.processor, self.model.config, PROMPT, num_images=1
+            self.processor, self.model.config, prompt, num_images=1
         )
         self.mx = mx
         self.generate = generate
@@ -222,9 +240,9 @@ class LocalVLM:
                 ],
                 "system": platform.platform(),
             },
-            "prompt_version": PROMPT_VERSION,
-            "prompt_sha256": hashlib.sha256(PROMPT.encode()).hexdigest(),
-            "prompt": PROMPT,
+            "prompt_version": prompt_version,
+            "prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest(),
+            "prompt": prompt,
             "formatted_prompt": self.formatted_prompt,
             "preprocessing": {
                 "orientation": "manifest override after EXIF transpose",
@@ -338,11 +356,18 @@ def main() -> None:
     )
     parser.add_argument("--output", type=Path, default=ROOT / "results/action_vlm.jsonl")
     parser.add_argument("--limit", type=int, help="Only process the first N previews.")
+    parser.add_argument("--prompt-file", type=Path)
+    parser.add_argument("--prompt-version")
     args = parser.parse_args()
     if args.limit is not None and args.limit < 1:
         parser.error("--limit must be positive")
     samples = samples_from(args.manifest, args.dataset_root)[:args.limit]
-    vlm = LocalVLM()
+    prompt = args.prompt_file.read_text().strip() if args.prompt_file else PROMPT
+    prompt_version = (
+        args.prompt_version
+        or (f"file:{args.prompt_file.name}" if args.prompt_file else PROMPT_VERSION)
+    )
+    vlm = LocalVLM(prompt, prompt_version)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with args.output.open("x", encoding="utf-8") as file:
         for index, sample in enumerate(samples, start=1):
