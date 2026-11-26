@@ -147,13 +147,14 @@ root is omitted, it uses the configured `workflow.camera_root`.
 
 ### Import action tags
 
-The existing external-process workflow is defined as
-[Photo Action Tagging V1](docs/photo-action-tagging-v1.md). `photo-workflow`
-imports the JSON results but does not currently analyze photos or assign these
-tags itself.
+The historical external-process workflow is defined as
+[Photo Action Tagging V1](docs/photo-action-tagging-v1.md). The production
+contract is [Photo Action Tagging V2](docs/photo-action-tagging-v2.md); V2
+includes the one-time migration mapping and removes V1 player tags on a
+successful update.
 
-Import a V1 photo action label JSON file into the `.xmp` sidecars of the
-matching RAW files:
+For one-time historical V1 migration, import a V1 photo action label JSON file
+into the `.xmp` sidecars of the matching RAW files:
 
 ```bash
 uv run photo-workflow-import-action-tags labels-evcc-edmonds-2026-11-04.json
