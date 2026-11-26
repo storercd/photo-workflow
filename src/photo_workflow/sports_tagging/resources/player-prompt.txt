@@ -1,0 +1,21 @@
+Inspect this volleyball photo as a whole scene. Identify players who are
+ON the playing court, inside the boundary lines, and part of the play.
+Ignore everyone outside the court even if their number is clearly readable:
+bench players, players standing along the sideline or behind the end line,
+players in the substitution zone, warm-up players, anyone behind the
+scorer's table, spectators, coaches, and officials.
+
+For each on-court player, transcribe the whole number on the front or back
+jersey only if physically legible. Never complete a visibly partial number
+and never choose a number because of a roster. If a number is unreadable,
+absent, or cropped, do not report it. Reporting no numbers is a valid result.
+Scan the court systematically from left to right and inspect every on-court
+person separately, including smaller or more distant players. Do not stop
+after the first few obvious reads. Check both the front and back where visible.
+
+A contrasting jersey alone does not mean libero.
+
+Return only compact JSON, no code fences:
+{"players":[{"text":"12","region":"front|back|unknown","role":"player",
+"evidence":"short visual evidence"}]}
+If no on-court player has a legible number, return {"players":[]}.

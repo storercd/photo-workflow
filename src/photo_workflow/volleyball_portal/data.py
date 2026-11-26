@@ -5,10 +5,14 @@ from __future__ import annotations
 import json
 import os
 from collections import Counter, defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+
+from photo_workflow.sports_tagging.qwen import load_oriented_preview
+from photo_workflow.sports_tagging.schema import validate_record
+from photo_workflow.sports_tagging.xmp import apply_record, finish_batch
 
 ACTION_VALUES = (
     "serve",
@@ -81,6 +85,9 @@ class PortalData:
     results_dir: Path
     reviews_path: Path
     asset_root: Path
+    v2_run_manifest: Path | None = None
+    v2_records: dict[str, dict[str, Any]] = field(default_factory=dict)
+    v2_preview_dir: Path | None = None
 
     @classmethod
     def load(cls, root: Path, asset_root: Path | None = None) -> PortalData:
@@ -122,6 +129,113 @@ class PortalData:
             results_dir=results_dir,
             reviews_path=reviews_path,
             asset_root=resolved_asset_root,
+        )
+
+    @classmethod
+    def load_v2_run(cls, manifest_path: Path) -> PortalData:
+        """
+        Load one completed local V2 run for optional human correction.
+
+        Returns:
+            Portal data backed by the V2 run manifest and generated upright previews.
+
+        Raises:
+            ValueError: If the run schema or a V2 record is invalid.
+        """
+        manifest_path = manifest_path.resolve()
+        manifest = _read_json_object(manifest_path)
+        if manifest.get("schema") != "photo-action-tagging-v2-run/1.0":
+            raise ValueError("expected a photo-action-tagging-v2-run manifest")
+        raw_records = manifest.get("records")
+        if not isinstance(raw_records, list):
+            raise ValueError("V2 run records must be an array")
+        if not manifest.get("completed"):
+            raise ValueError("V2 run is incomplete or failed; it cannot be reviewed/applied")
+        preview_dir = manifest_path.parent / "review-previews"
+        preview_dir.mkdir(parents=True, exist_ok=True)
+        samples = []
+        results: dict[str, dict[str, CandidateResult]] = defaultdict(dict)
+        v2_records: dict[str, dict[str, Any]] = {}
+        for index, raw_record in enumerate(raw_records, start=1):
+            record = validate_record(raw_record)
+            raw_path = Path(record.provenance.get("input_path", ""))
+            if not raw_path.is_file():
+                raise ValueError(f"V2 record {index} has a missing input_path")
+            preview_path = preview_dir / f"{index:04d}-{raw_path.stem}.jpg"
+            if not preview_path.is_file():
+                preview_path.write_bytes(load_oriented_preview(raw_path))
+            sample_id = record.file
+            sample = Sample(
+                sample_id=sample_id,
+                preview_path=preview_path,
+                raw_path=raw_path,
+                luna={},
+                orientation=1,
+                model_input_oriented=True,
+            )
+            samples.append(sample)
+            predictions = ()
+            if record.action is not None:
+                predictions = (
+                    {
+                        "label": record.action,
+                        "score": record.confidence_action or 0.0,
+                        "bbox_norm": None,
+                    },
+                )
+            action_result = CandidateResult(
+                sample_id,
+                "Qwen V2",
+                "action",
+                record.status,
+                predictions,
+                (),
+                record.provenance,
+                record.error,
+                manifest_path.name,
+            )
+            player_result = CandidateResult(
+                sample_id,
+                "Qwen V2",
+                "player",
+                "ok" if record.observed_players else "abstained",
+                (),
+                tuple(
+                    {
+                        "bbox_norm": None,
+                        "jersey_candidates": [{"text": number}],
+                        "team_candidates": [],
+                        "role": "player",
+                        "identity_id": None,
+                        "identity_score": None,
+                        "evidence": {"source": "v2"},
+                    }
+                    for number in record.observed_players
+                ),
+                record.provenance,
+                None,
+                manifest_path.name,
+            )
+            results[sample_id]["Qwen V2 · action"] = action_result
+            results[sample_id]["Qwen V2 · player"] = player_result
+            v2_records[sample_id] = record.as_dict()
+        reviews_path = manifest_path.parent / "reviews.jsonl"
+        reviews, review_issues = _load_reviews(
+            reviews_path, {sample.sample_id for sample in samples}
+        )
+        return cls(
+            root=manifest_path.parent,
+            samples=samples,
+            results=dict(results),
+            reviews=reviews,
+            issues=review_issues,
+            manifest_path=manifest_path,
+            results_dir=manifest_path.parent,
+            reviews_path=reviews_path,
+            asset_root=manifest_path.parent,
+            v2_run_manifest=manifest_path,
+            v2_records=v2_records,
+            v2_preview_dir=preview_dir,
         )
 
     @property
@@ -168,6 +282,67 @@ class PortalData:
             os.fsync(stream.fileno())
         self.reviews[sample_id] = event
         return event
+
+    def apply_v2_reviews(self) -> int:
+        """
+        Apply all current human overrides to V2 sidecars.
+
+        Returns:
+            Number of reviewed images written.
+
+        Raises:
+            ValueError: If this is not V2-run portal data.
+        """
+        if self.v2_run_manifest is None or not self.v2_records:
+            raise ValueError("this portal is not loaded from a V2 run")
+        backup_dir = self.v2_run_manifest.parent / "review-xmp-originals"
+        applied = 0
+        for sample in self.samples:
+            review = self.reviews.get(sample.sample_id)
+            if review is None:
+                continue
+            current = dict(self.v2_records[sample.sample_id])
+            action = review.get("action", current.get("action"))
+            notes = review.get("action_notes", current.get("action_notes"))
+            observed_players = review.get(
+                "observed_players",
+                current.get("observed_players", []),
+            )
+            ball_in_frame = review.get("ball_in_frame", current.get("ball_in_frame"))
+            current.update(
+                {
+                    "status": "ok" if action else "abstained",
+                    "action": action,
+                    "confidence_action": (
+                        current.get("confidence_action")
+                        if action == current.get("action")
+                        else 1.0
+                    )
+                    if action
+                    else None,
+                    "action_notes": notes,
+                    "observed_players": observed_players,
+                    "ball_in_frame": ball_in_frame,
+                }
+            )
+            provenance = dict(current["provenance"])
+            provenance["human_override"] = {
+                "reviewed_at": review.get("reviewed_at"),
+                "notes": review.get("notes"),
+            }
+            current["provenance"] = provenance
+            record = validate_record(current)
+            apply_record(sample.raw_path.with_suffix(".xmp"), record, backup_dir)
+            self.v2_records[sample.sample_id] = record.as_dict()
+            applied += 1
+        manifest = _read_json_object(self.v2_run_manifest)
+        manifest["records"] = [
+            self.v2_records[sample.sample_id] for sample in self.samples
+        ]
+        manifest["reviews_applied"] = datetime.now(UTC).isoformat()
+        self.v2_run_manifest.write_text(json.dumps(manifest, indent=2) + "\n")
+        finish_batch(backup_dir)
+        return applied
 
     def filtered_samples(self, mode: str) -> list[Sample]:
         """

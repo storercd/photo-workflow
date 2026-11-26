@@ -77,6 +77,7 @@ camera-name-to-sidecar strategy may be reused.
 | `observed_players` | string array | Unique, readable jersey numbers; zero-padded to at least two characters. |
 | `ball_in_frame` | boolean or null | `null` is allowed only when visibility is genuinely uncertain. |
 | `provenance` | object | Required run, model/prompt, processing, and selection metadata. |
+| `error` | string, optional | Required only for `status=error`; forbidden for `ok` and `abstained`. |
 
 ### Status semantics
 

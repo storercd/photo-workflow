@@ -160,6 +160,32 @@ into the `.xmp` sidecars of the matching RAW files:
 uv run photo-workflow-import-action-tags labels-evcc-edmonds-2026-11-04.json
 ```
 
+For production V2 tagging, use the selected local Qwen action and player
+pipelines on the RAWs in one folder:
+
+```bash
+uv run photo-workflow-sports-tags /path/to/folder \
+  --sport volleyball --min-stars 2
+```
+
+The command processes only CR2/CR3 files at the selected minimum star rating,
+halts on the first failure, writes `Sport`, `Action`, `ActionFamily`, and
+`ObservedPlayers`, and retains XMP originals until the batch completes. Add
+`--dry-run` to verify the selected set without changing sidecars.
+
+External V2 producers can apply the same strict writer path with:
+
+```bash
+uv run photo-workflow-import-sports-tags-v2 labels-v2.json
+```
+
+Use the dedicated one-time migration command for historical V1 JSON; it
+converts the records through V2 and removes V1 player tags on successful write:
+
+```bash
+uv run photo-workflow-migrate-sports-tags-v1 labels-v1.json --sport volleyball
+```
+
 Each record's `file` is mapped to its sidecar by dropping everything after the `CDS#####` frame number (hash, virtual-copy `-2` markers) and searching the date folders (`YYYY/MM/YYYYMMDD*`) under
 `workflow.camera_root`, then `workflow.archive_root`. Existing `Action`,
 `ActionNotes` (from `action_notes`), `PrimaryPlayer`, `InvolvedPlayer`, `Player` and `BallInFrame` tags are removed

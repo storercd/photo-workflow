@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import subprocess
 import sys
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -403,10 +404,14 @@ class VolleyballPortalWindow(QMainWindow):
         save.clicked.connect(self.save_review)
         save_next = QPushButton("Save & next")
         save_next.clicked.connect(self.save_review_and_advance)
+        self.apply_v2_reviews_button = QPushButton("Apply reviews to XMP")
+        self.apply_v2_reviews_button.clicked.connect(self.apply_v2_reviews)
+        self.apply_v2_reviews_button.setVisible(self.data.v2_run_manifest is not None)
         button_row = QHBoxLayout()
         button_row.addWidget(save)
         button_row.addWidget(save_next)
         layout.addLayout(button_row)
+        layout.addWidget(self.apply_v2_reviews_button)
         layout.addStretch()
         return panel
 
@@ -485,7 +490,27 @@ class VolleyballPortalWindow(QMainWindow):
         self.cards_layout.addStretch()
 
     def _populate_review(self, sample_id: str) -> None:
-        review = self.data.reviews.get(sample_id, {})
+        review = self.data.reviews.get(sample_id)
+        if sample_id in self.data.v2_records:
+            record = self.data.v2_records[sample_id]
+            defaults = {
+                "action": record.get("action"),
+                "action_notes": record.get("action_notes"),
+                "primary_player": (
+                    record.get("observed_players", [None])[0]
+                    if record.get("observed_players")
+                    else None
+                ),
+                "involved_players": [],
+                "observed_players": record.get("observed_players", []),
+                "ball_in_frame": record.get("ball_in_frame"),
+                "notes": "",
+                "team": "",
+                "role": "",
+                "identity": "",
+            }
+            review = {**defaults, **(review or {})}
+        review = review or {}
         _set_combo_text(self.action_input, review.get("action"))
         self.action_notes_input.setText(str(review.get("action_notes") or ""))
         self.primary_player_input.setText(str(review.get("primary_player") or ""))
@@ -527,6 +552,28 @@ class VolleyballPortalWindow(QMainWindow):
         if self.visible_samples and self.current_index < len(self.visible_samples) - 1:
             self.current_index += 1
         self._show_current()
+
+    def apply_v2_reviews(self) -> None:
+        """Apply saved human overrides for a production V2 run."""
+        if self.data.v2_run_manifest is None:
+            return
+        answer = QMessageBox.question(
+            self,
+            "Apply reviewed tags",
+            f"Write {len(self.data.reviews)} reviewed V2 result(s) to XMP?",
+        )
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            applied = self.data.apply_v2_reviews()
+        except (OSError, ValueError, subprocess.CalledProcessError) as error:
+            QMessageBox.critical(self, "V2 review write failed", str(error))
+            return
+        QMessageBox.information(
+            self,
+            "V2 reviews applied",
+            f"Updated {applied} sidecar(s).",
+        )
 
     def _move(self, offset: int) -> None:
         if not self.visible_samples:
@@ -941,6 +988,11 @@ def build_parser() -> argparse.ArgumentParser:
             "are resolved beneath it. Defaults to PHOTO_WORKFLOW_VOLLEYBALL_ASSET_ROOT."
         ),
     )
+    parser.add_argument(
+        "--v2-run",
+        type=Path,
+        help="Open an official photo-action-tagging-v2-run/1.0 manifest for review",
+    )
     return parser
 
 
@@ -956,7 +1008,11 @@ def main(argv: list[str] | None = None) -> int:
     if asset_root is None and os.environ.get("PHOTO_WORKFLOW_VOLLEYBALL_ASSET_ROOT"):
         asset_root = Path(os.environ["PHOTO_WORKFLOW_VOLLEYBALL_ASSET_ROOT"])
     try:
-        data = PortalData.load(arguments.root, asset_root)
+        data = (
+            PortalData.load_v2_run(arguments.v2_run)
+            if arguments.v2_run
+            else PortalData.load(arguments.root, asset_root)
+        )
     except (OSError, ValueError) as error:
         print(f"Unable to load portal: {error}", file=sys.stderr)
         return 2

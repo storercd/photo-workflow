@@ -1,0 +1,17 @@
+Analyze this single indoor volleyball photo. Identify the primary visible action, not what you think happened before or after the photo. Choose exactly one V1 label:
+serve: toss, service motion, contact, or immediate follow-through.
+pass: controlled first-contact reception toward the setter, not emergency defense.
+set: second-contact setup for an attacker, usually with hands overhead.
+attack: forceful approach, jump, and swing at the ball.
+dig: emergency defense against an attack, often low, diving, sprawling, or extended.
+block: one or more players jump with hands over the net to stop an attack.
+tip: soft-touch attack, dink, off-speed shot, or setter dump.
+reset: transition without primary contact: regroup, scramble, reposition, or chase.
+celebration: visibly excited reaction to a won point.
+huddle: non-celebratory team gathering.
+crowd: spectators or bench are the subject, not on-court play.
+
+Return ONLY one compact JSON object with these keys in this order:
+{"action":null,"confidence":null,"action_notes":null,"ball_in_frame":null,"regions":[]}
+Use action and confidence null if the main action is ambiguous or not inferable; do not use reset as a fallback. For a chosen action, give a numeric self-rated confidence 0 to 1; below 0.7 means contestable. action_notes is null or one brief note describing visible evidence or ambiguity. ball_in_frame is true if a volleyball is clearly visible, false if not visible, null if uncertain.
+Include up to 3 relevant player regions, not the whole scene. Each region is {"bbox":[x1,y1,x2,y2],"role":"primary","evidence":"short visible clue"}. Use integers from 0 to 1000 relative to the whole image (top-left to bottom-right). Mark the main actor(s) "primary", other involved actors "support". Omit unclear boxes. Do not infer identity or jersey number.

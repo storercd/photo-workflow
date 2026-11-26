@@ -134,6 +134,17 @@ uv run photo-workflow-volleyball-portal \
 `PHOTO_WORKFLOW_VOLLEYBALL_ASSET_ROOT` provides the same override. Relative
 manifest preview paths resolve beneath the asset root's `dataset/` directory.
 
+To review a completed production V2 run, pass its `run.json` manifest:
+
+```bash
+uv run photo-workflow-volleyball-portal \
+  --v2-run /path/to/folder/.photo-workflow-sports-v2/<run-id>/run.json
+```
+
+This mode derives upright review previews from the selected RAWs. Save Review
+persists human overrides, and **Apply reviews to XMP** writes only reviewed
+records back through the same V2 validation and backup path.
+
 The portal discovers every `results/*.jsonl` file, regardless of file or model
 name, and tolerates malformed lines, absent samples, partial predictions,
 abstentions, and explicit model errors. Expected candidate files include

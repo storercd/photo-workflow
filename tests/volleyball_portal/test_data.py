@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 import pytest
+from PIL import Image
 
 from photo_workflow.volleyball_portal.data import PortalData
 
@@ -87,3 +88,137 @@ def test_rejects_unknown_sample_review(portal_root: Path) -> None:
 
     with pytest.raises(ValueError, match="unknown sample_id"):
         data.append_review("vb-999", {"action": "attack"})
+
+
+def test_loads_v2_run_and_applies_review_overrides(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """Open production V2 output and write authoritative human overrides."""
+    raw = tmp_path / "image.CR3"
+    raw.write_bytes(b"raw")
+    sidecar = raw.with_suffix(".xmp")
+    sidecar.write_text("<xmp/>")
+    manifest = tmp_path / "run.json"
+    manifest.write_text(
+        json.dumps(
+            {
+                "schema": "photo-action-tagging-v2-run/1.0",
+                "completed": True,
+                "records": [
+                    {
+                        "file": raw.name,
+                        "sport": "volleyball",
+                        "status": "ok",
+                        "action": "pass",
+                        "confidence_action": 0.9,
+                        "action_notes": None,
+                        "observed_players": ["05"],
+                        "ball_in_frame": True,
+                        "provenance": {"input_path": str(raw), "source": "local"},
+                    }
+                ],
+            }
+        )
+    )
+    preview = tmp_path / "upright.jpg"
+    Image.new("RGB", (80, 50), "blue").save(preview)
+    monkeypatch.setattr(
+        "photo_workflow.volleyball_portal.data.load_oriented_preview",
+        lambda path: preview.read_bytes(),
+    )
+    applied: list[dict] = []
+    monkeypatch.setattr(
+        "photo_workflow.volleyball_portal.data.apply_record",
+        lambda path, record, backup: applied.append(record.as_dict()),
+    )
+    monkeypatch.setattr(
+        "photo_workflow.volleyball_portal.data.finish_batch",
+        lambda path: None,
+    )
+
+    data = PortalData.load_v2_run(manifest)
+    data.append_review(
+        raw.name,
+        {
+            "action": "set",
+            "action_notes": "",
+            "observed_players": ["09"],
+            "ball_in_frame": True,
+            "notes": "human correction",
+        },
+    )
+
+    assert data.apply_v2_reviews() == 1
+    assert applied[0]["action"] == "set"
+    assert applied[0]["observed_players"] == ["09"]
+    assert applied[0]["provenance"]["human_override"]["notes"] == "human correction"
+
+
+def test_partial_v2_review_preserves_unmentioned_model_values(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """Treat only explicitly reviewed V2 fields as overrides."""
+    raw = tmp_path / "image.CR3"
+    raw.write_bytes(b"raw")
+    manifest = tmp_path / "run.json"
+    manifest.write_text(
+        json.dumps(
+            {
+                "schema": "photo-action-tagging-v2-run/1.0",
+                "completed": True,
+                "records": [
+                    {
+                        "file": raw.name,
+                        "sport": "volleyball",
+                        "status": "ok",
+                        "action": "pass",
+                        "confidence_action": 0.9,
+                        "action_notes": "original note",
+                        "observed_players": ["05"],
+                        "ball_in_frame": True,
+                        "provenance": {"input_path": str(raw), "source": "local"},
+                    }
+                ],
+            }
+        )
+    )
+    preview = tmp_path / "upright.jpg"
+    Image.new("RGB", (80, 50), "blue").save(preview)
+    monkeypatch.setattr(
+        "photo_workflow.volleyball_portal.data.load_oriented_preview",
+        lambda path: preview.read_bytes(),
+    )
+    applied: list[dict] = []
+    monkeypatch.setattr(
+        "photo_workflow.volleyball_portal.data.apply_record",
+        lambda path, record, backup: applied.append(record.as_dict()),
+    )
+    monkeypatch.setattr("photo_workflow.volleyball_portal.data.finish_batch", lambda path: None)
+    data = PortalData.load_v2_run(manifest)
+    data.append_review(raw.name, {"action": "set"})
+
+    data.apply_v2_reviews()
+
+    assert applied[0]["action"] == "set"
+    assert applied[0]["action_notes"] == "original note"
+    assert applied[0]["observed_players"] == ["05"]
+    assert applied[0]["ball_in_frame"] is True
+
+
+def test_rejects_incomplete_v2_run(tmp_path: Path) -> None:
+    """Do not review or apply a halted production batch."""
+    manifest = tmp_path / "run.json"
+    manifest.write_text(
+        json.dumps(
+            {
+                "schema": "photo-action-tagging-v2-run/1.0",
+                "completed": False,
+                "records": [],
+            }
+        )
+    )
+
+    with pytest.raises(ValueError, match="incomplete or failed"):
+        PortalData.load_v2_run(manifest)
