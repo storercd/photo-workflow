@@ -61,7 +61,7 @@ class SportsTagRecord:
 
     @property
     def action_family(self) -> str:
-        """Return the deterministic coarse action family."""
+        """The deterministic coarse action family."""
         return derive_action_family(self.action)
 
     def as_dict(self) -> dict[str, Any]:

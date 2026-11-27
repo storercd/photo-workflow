@@ -53,7 +53,7 @@ class CropChoice:
 
     @property
     def box(self) -> Box:
-        """Return the window as `(x0, y0, x1, y1)`."""
+        """The window as `(x0, y0, x1, y1)`."""
         x, y, width, height = self.window
         return (x, y, x + width, y + height)
 

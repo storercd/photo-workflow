@@ -27,7 +27,9 @@ PLAYER_PROMPT_VERSION = "player-scene-tiles-v1"
 ACTION_THRESHOLD = 0.7
 ACTION_MAX_TOKENS = 420
 PLAYER_MAX_TOKENS = 192
+PLAYER_PARSE_RETRIES = 2
 ACTION_MAX_PIXELS = 768 * 28 * 28
+PLAYER_PREVIEW_MAX_DIMENSION = 1800
 ACTION_VALUES = frozenset(
     "serve pass set attack dig block tip reset celebration huddle crowd".split()
 )
@@ -95,7 +97,9 @@ class QwenSportsTagger:
         if action_result["status"] == "error":
             raise SportsTagError(action_result["error"])
         if player_result["status"] == "error":
-            raise SportsTagError(player_result["error"])
+            detail = player_result.get("attempts", [])
+            suffix = f"; outputs={detail!r}" if detail else ""
+            raise SportsTagError(player_result["error"] + suffix)
         provenance = self._provenance(selection, raw_path, action_result, player_result)
         value = {
             "file": raw_path.name,
@@ -183,20 +187,45 @@ class QwenSportsTagger:
             formatted = self.apply_chat_template(
                 self.processor, self.model.config, prompt, num_images=1
             )
-            raw = self.generate(
-                self.model,
-                self.processor,
-                formatted,
-                image=[tile],
-                max_tokens=PLAYER_MAX_TOKENS,
-                temperature=0.0,
-                verbose=False,
-            ).text
+            tile_result = None
+            attempts = []
+            for _attempt in range(PLAYER_PARSE_RETRIES + 1):
+                raw = self.generate(
+                    self.model,
+                    self.processor,
+                    formatted,
+                    image=[tile],
+                    max_tokens=PLAYER_MAX_TOKENS,
+                    temperature=0.0,
+                    verbose=False,
+                ).text
+                attempts.append(raw)
+                try:
+                    payload = _decode_json(raw)
+                    players = (
+                        payload.get("players")
+                        if isinstance(payload, dict)
+                        else payload
+                        if isinstance(payload, list)
+                        else None
+                    )
+                    if not isinstance(players, list):
+                        raise SportsTagError("player output omitted players array")
+                except (SportsTagError, TypeError, ValueError):
+                    continue
+                tile_result = (raw, players)
+                break
+            if tile_result is None:
+                return {
+                    "status": "error",
+                    "error": (
+                        f"player output remained invalid after "
+                        f"{PLAYER_PARSE_RETRIES + 1} attempts"
+                    ),
+                    "attempts": attempts,
+                }
+            raw, players = tile_result
             raw_outputs.append({"tile": name, "raw": raw})
-            payload = _decode_json(raw)
-            players = payload.get("players") if isinstance(payload, dict) else None
-            if not isinstance(players, list):
-                return {"status": "error", "error": "player output omitted players array"}
             for item in players:
                 if not isinstance(item, dict) or set(item) != {
                     "text",
@@ -261,7 +290,7 @@ def load_oriented_preview(raw_path: Path) -> bytes:
     from PIL import Image  # noqa: PLC0415
 
     tags = (
-        ("JpgFromRaw", "PreviewImage")
+        ("PreviewImage", "JpgFromRaw")
         if raw_path.suffix.lower() == ".cr3"
         else ("PreviewImage",)
     )
@@ -275,12 +304,14 @@ def load_oriented_preview(raw_path: Path) -> bytes:
             error = current
     if not data:
         raise SportsTagError(f"no embedded preview found in {raw_path}: {error}")
-    if orientation == 1:
-        return data
     with Image.open(BytesIO(data)) as source:
-        normalized = source.transpose(_pillow_orientation(orientation)).convert(
-            "RGB"
-        )
+        normalized = source.convert("RGB")
+        if orientation != 1:
+            normalized = normalized.transpose(_pillow_orientation(orientation))
+        if max(normalized.size) > PLAYER_PREVIEW_MAX_DIMENSION:
+            normalized.thumbnail(
+                (PLAYER_PREVIEW_MAX_DIMENSION, PLAYER_PREVIEW_MAX_DIMENSION)
+            )
         output = BytesIO()
         normalized.save(output, format="JPEG", quality=95, subsampling=0)
         return output.getvalue()

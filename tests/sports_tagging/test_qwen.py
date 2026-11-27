@@ -20,7 +20,7 @@ def tagger() -> QwenSportsTagger:
     value = QwenSportsTagger.__new__(QwenSportsTagger)
     value.action_formatted = "prompt"
     value.processor = object()
-    value.model = object()
+    value.model = type("Model", (), {"config": object()})
     value.player_prompt = ""
     value.apply_chat_template = lambda *args, **kwargs: "prompt"
     return value
@@ -51,3 +51,36 @@ def test_abstention_still_validates_regions() -> None:
         assert "bbox" in str(error)
     else:
         raise AssertionError("malformed abstention was accepted")
+
+
+def test_player_tile_accepts_bare_model_array(monkeypatch) -> None:
+    """Normalize Qwen's equivalent bare player-list response shape."""
+    runner = tagger()
+    responses = iter(
+        [
+            type(
+                "Output",
+                (),
+                {
+                    "text": (
+                        '[{"text":"12","region":"front","role":"player",'
+                        '"evidence":"visible"}]'
+                    )
+                },
+            ),
+            type(
+                "Output",
+                (),
+                {"text": '{"players":[]}'},
+            ),
+        ]
+    )
+    runner.generate = lambda *args, **kwargs: next(responses)
+    image = FakeImage()
+    image.size = (100, 50)
+    image.crop = lambda box: image
+
+    result = runner._analyze_players(image)
+
+    assert result["status"] == "ok"
+    assert result["observed_players"] == ["12"]
