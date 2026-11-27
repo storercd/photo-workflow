@@ -215,7 +215,7 @@ class QwenSportsTagger:
             "attempts": attempts,
         }
 
-    def _analyze_players(self, image) -> dict[str, Any]:
+    def _analyze_players(self, image) -> dict[str, Any]:  # noqa: C901
         numbers: dict[str, dict[str, Any]] = {}
         raw_outputs = []
         width, height = image.size
@@ -283,7 +283,10 @@ class QwenSportsTagger:
                     return {"status": "error", "error": "invalid player jersey region"}
                 if item["role"] not in {"player", "libero", "unknown"}:
                     return {"status": "error", "error": "invalid player role"}
-                number = normalize_player(item["text"])
+                try:
+                    number = normalize_player(item["text"])
+                except SportsTagError:
+                    continue
                 numbers.setdefault(number, item)
         return {
             "status": "ok",

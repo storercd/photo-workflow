@@ -94,6 +94,35 @@ def test_player_tile_accepts_bare_model_array(monkeypatch) -> None:
     assert result["observed_players"] == ["12"]
 
 
+def test_player_tile_ignores_invalid_jersey_tokens() -> None:
+    """Discard out-of-range Qwen reads while retaining valid numbers."""
+    runner = tagger()
+    responses = iter(
+        [
+            type(
+                "Output",
+                (),
+                {
+                    "text": (
+                        '{"players":[{"text":"125","region":"front","role":"player",'
+                        '"evidence":"noisy read"},{"text":"12","region":"front",'
+                        '"role":"player","evidence":"visible"}]}'
+                    )
+                },
+            ),
+            type("Output", (), {"text": '{"players":[]}'}),
+        ]
+    )
+    runner.generate = lambda *args, **kwargs: next(responses)
+    image = FakeImage()
+    image.size = (100, 50)
+    image.crop = lambda box: image
+
+    result = runner._analyze_players(image)
+
+    assert result["observed_players"] == ["12"]
+
+
 def test_action_bbox_accepts_repeated_role_tail() -> None:
     """Normalize Qwen's common extra bbox role token."""
     runner = tagger()
