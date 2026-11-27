@@ -123,6 +123,40 @@ def test_player_tile_ignores_invalid_jersey_tokens() -> None:
     assert result["observed_players"] == ["12"]
 
 
+def test_player_tile_salvages_complete_prefix_from_truncated_json() -> None:
+    """Retain complete player objects before a token-truncated tail."""
+    runner = tagger()
+    raw = (
+        '```json\n{"players":[{"text":"12","region":"front","role":"player",'
+        '"evidence":"visible"},{"text":"8","region":"back","role":"player",'
+        '"evidence":"visible'
+    )
+    responses = iter(
+        [
+            type("Output", (), {"text": raw}),
+            type("Output", (), {"text": raw}),
+            type("Output", (), {"text": raw}),
+        ]
+    )
+    runner.generate = lambda *args, **kwargs: next(responses)
+    image = FakeImage()
+    image.size = (100, 50)
+    image.crop = lambda box: image
+
+    # Three attempts are made on the first tile, then the second needs a valid response.
+    responses = iter(
+        [
+            type("Output", (), {"text": raw}),
+            type("Output", (), {"text": raw}),
+            type("Output", (), {"text": raw}),
+            type("Output", (), {"text": '{"players":[]}'}),
+        ]
+    )
+    runner.generate = lambda *args, **kwargs: next(responses)
+
+    assert runner._analyze_players(image)["observed_players"] == ["12"]
+
+
 def test_action_bbox_accepts_repeated_role_tail() -> None:
     """Normalize Qwen's common extra bbox role token."""
     runner = tagger()

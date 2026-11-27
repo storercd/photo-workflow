@@ -261,6 +261,28 @@ class QwenSportsTagger:
                 tile_result = (raw, players)
                 break
             if tile_result is None:
+                salvaged = next(
+                    (
+                        players
+                        for candidate in attempts
+                        if (players := _decode_player_core(candidate)) is not None
+                    ),
+                    None,
+                )
+                if salvaged is not None:
+                    players = salvaged
+                    raw_outputs.append(
+                        {"tile": name, "raw": attempts[-1], "salvaged": True}
+                    )
+                    for item in players:
+                        if not isinstance(item, dict):
+                            continue
+                        try:
+                            number = normalize_player(item.get("text"))
+                        except SportsTagError:
+                            continue
+                        numbers.setdefault(number, item)
+                    continue
                 return {
                     "status": "error",
                     "error": (
@@ -437,6 +459,31 @@ def _decode_action_core(raw: str) -> dict[str, Any] | None:
         return None
     fields["regions"] = []
     return fields
+
+
+def _decode_player_core(raw: str) -> list[dict[str, Any]] | None:
+    """
+    Extract complete player objects from a token-truncated scene response.
+
+    Returns:
+        Complete leading player objects, or None when none are recoverable.
+    """
+    matches = re.finditer(
+        r'\{"text"\s*:\s*"[^"]+"\s*,\s*"region"\s*:\s*'
+        r'"(?:front|back|unknown)"\s*,\s*"role"\s*:\s*'
+        r'"(?:player|libero|unknown)"\s*,\s*"evidence"\s*:\s*'
+        r'"(?:[^"\\]|\\.)*"\}',
+        raw,
+    )
+    players = []
+    for match in matches:
+        try:
+            value = json.loads(match.group(0))
+        except json.JSONDecodeError:
+            continue
+        if isinstance(value, dict):
+            players.append(value)
+    return players or None
 
 
 def _nullable_string(value: Any) -> str | None:
