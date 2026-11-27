@@ -25,6 +25,7 @@ REVISION = "fdcc572e8b05ba9daeaf71be8c9e4267c826ff9b"
 ACTION_PROMPT_VERSION = "action-baseline"
 PLAYER_PROMPT_VERSION = "player-scene-tiles-v1"
 ACTION_THRESHOLD = 0.7
+ACTION_PARSE_RETRIES = 2
 ACTION_MAX_TOKENS = 420
 PLAYER_MAX_TOKENS = 192
 PLAYER_PARSE_RETRIES = 2
@@ -95,7 +96,9 @@ class QwenSportsTagger:
         action_result = self._analyze_action(image)
         player_result = self._analyze_players(image)
         if action_result["status"] == "error":
-            raise SportsTagError(action_result["error"])
+            detail = action_result.get("attempts", [])
+            suffix = f"; outputs={detail!r}" if detail else ""
+            raise SportsTagError(action_result["error"] + suffix)
         if player_result["status"] == "error":
             detail = player_result.get("attempts", [])
             suffix = f"; outputs={detail!r}" if detail else ""
@@ -114,30 +117,68 @@ class QwenSportsTagger:
         }
         return validate_record(value)
 
-    def _analyze_action(self, image) -> dict[str, Any]:
-        raw = self.generate(
-            self.model,
-            self.processor,
-            self.action_formatted,
-            image=[image],
-            max_tokens=ACTION_MAX_TOKENS,
-            max_pixels=ACTION_MAX_PIXELS,
-            temperature=0.0,
-            verbose=False,
-        ).text
-        payload = _decode_json(raw)
-        expected = {"action", "confidence", "action_notes", "ball_in_frame", "regions"}
-        if not isinstance(payload, dict) or set(payload) != expected:
-            return {"status": "error", "error": "action output did not match the V2 task schema"}
-        notes = _nullable_string(payload["action_notes"])
-        ball = _nullable_bool(payload["ball_in_frame"])
-        regions = payload["regions"]
-        if not isinstance(regions, list) or len(regions) > 3:
-            return {"status": "error", "error": "action regions must contain at most three entries"}
-        for region in regions:
-            _validate_action_region(region)
-        action = payload["action"]
-        confidence = payload["confidence"]
+    def _analyze_action(self, image) -> dict[str, Any]:  # noqa: C901
+        attempts = []
+        for _attempt in range(ACTION_PARSE_RETRIES + 1):
+            raw = self.generate(
+                self.model,
+                self.processor,
+                self.action_formatted,
+                image=[image],
+                max_tokens=ACTION_MAX_TOKENS,
+                max_pixels=ACTION_MAX_PIXELS,
+                temperature=0.0,
+                verbose=False,
+            ).text
+            attempts.append(raw)
+            try:
+                payload = _decode_json(raw)
+                expected = {"action", "confidence", "action_notes", "ball_in_frame", "regions"}
+                if not isinstance(payload, dict) or set(payload) != expected:
+                    raise SportsTagError("action output did not match the V2 task schema")
+                notes = _nullable_string(payload["action_notes"])
+                ball = _nullable_bool(payload["ball_in_frame"])
+                regions = payload["regions"]
+                if not isinstance(regions, list) or len(regions) > 3:
+                    raise SportsTagError("action regions must contain at most three entries")
+                action = payload["action"]
+                confidence = payload["confidence"]
+            except (SportsTagError, TypeError, ValueError):
+                continue
+            break
+        else:
+            salvaged = next(
+                (
+                    (candidate, payload)
+                    for candidate in attempts
+                    if (payload := _decode_action_core(candidate)) is not None
+                ),
+                None,
+            )
+            if salvaged is None:
+                return {
+                    "status": "error",
+                    "error": (
+                        f"action output remained invalid after "
+                        f"{ACTION_PARSE_RETRIES + 1} attempts"
+                    ),
+                    "attempts": attempts,
+                }
+            raw, payload = salvaged
+            notes = _nullable_string(payload["action_notes"])
+            ball = _nullable_bool(payload["ball_in_frame"])
+            action = payload["action"]
+            confidence = payload["confidence"]
+            if action is None:
+                return {
+                    "status": "abstained",
+                    "action": None,
+                    "confidence": None,
+                    "action_notes": notes,
+                    "ball_in_frame": ball,
+                    "raw": raw,
+                    "attempts": attempts,
+                }
         if action is None:
             return {
                 "status": "abstained",
@@ -146,11 +187,13 @@ class QwenSportsTagger:
                 "action_notes": notes,
                 "ball_in_frame": ball,
                 "raw": raw,
+                "attempts": attempts,
             }
         if action not in ACTION_VALUES or not _valid_score(confidence):
             return {
                 "status": "error",
                 "error": f"invalid action response: {action!r}/{confidence!r}",
+                "attempts": attempts,
             }
         if confidence < ACTION_THRESHOLD:
             return {
@@ -160,6 +203,7 @@ class QwenSportsTagger:
                 "action_notes": notes,
                 "ball_in_frame": ball,
                 "raw": raw,
+                "attempts": attempts,
             }
         return {
             "status": "ok",
@@ -168,6 +212,7 @@ class QwenSportsTagger:
             "action_notes": notes,
             "ball_in_frame": ball,
             "raw": raw,
+            "attempts": attempts,
         }
 
     def _analyze_players(self, image) -> dict[str, Any]:
@@ -357,6 +402,38 @@ def _decode_json(raw: str) -> Any:
         return json.loads(text)
     except json.JSONDecodeError as error:
         raise SportsTagError(f"model returned invalid JSON: {error}") from error
+
+
+def _decode_action_core(raw: str) -> dict[str, Any] | None:
+    """
+    Salvage explicit action fields when optional region output is malformed.
+
+    Returns:
+        A minimal action payload without regions, or None when core fields are absent.
+    """
+    text = raw.strip()
+    fence = re.fullmatch(r"```(?:json)?\s*(.*?)", text, flags=re.DOTALL)
+    if fence:
+        text = fence.group(1)
+    fields: dict[str, Any] = {}
+    action_match = re.search(r'"action"\s*:\s*(null|"[^"]*")', text)
+    confidence_match = re.search(
+        r'"confidence"\s*:\s*(null|-?(?:\d+(?:\.\d+)?|\.\d+))',
+        text,
+    )
+    notes_match = re.search(r'"action_notes"\s*:\s*(null|"(?:[^"\\]|\\.)*")', text)
+    ball_match = re.search(r'"ball_in_frame"\s*:\s*(true|false|null)', text)
+    if not all((action_match, confidence_match, notes_match, ball_match)):
+        return None
+    try:
+        fields["action"] = json.loads(action_match.group(1))
+        fields["confidence"] = json.loads(confidence_match.group(1))
+        fields["action_notes"] = json.loads(notes_match.group(1))
+        fields["ball_in_frame"] = json.loads(ball_match.group(1))
+    except json.JSONDecodeError:
+        return None
+    fields["regions"] = []
+    return fields
 
 
 def _nullable_string(value: Any) -> str | None:

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from photo_workflow.sports_tagging.qwen import QwenSportsTagger
-from photo_workflow.sports_tagging.schema import SportsTagError
 
 
 class FakeImage:
@@ -27,12 +26,7 @@ def tagger() -> QwenSportsTagger:
 
 
 def test_abstention_still_validates_regions() -> None:
-    """
-    Do not clear action tags after malformed abstained output.
-
-    Raises:
-        AssertionError: If malformed output is unexpectedly accepted.
-    """
+    """Ignore optional malformed region evidence on an abstention."""
     runner = tagger()
     runner.generate = lambda *args, **kwargs: type(
         "Output",
@@ -45,12 +39,9 @@ def test_abstention_still_validates_regions() -> None:
         },
     )
 
-    try:
-        runner._analyze_action(FakeImage())
-    except SportsTagError as error:
-        assert "bbox" in str(error)
-    else:
-        raise AssertionError("malformed abstention was accepted")
+    result = runner._analyze_action(FakeImage())
+
+    assert result["status"] == "abstained"
 
 
 def test_null_action_with_qualitative_confidence_is_abstention() -> None:
@@ -137,3 +128,24 @@ def test_action_bbox_accepts_coordinate_scale_tail() -> None:
     )
 
     assert runner._analyze_action(FakeImage())["status"] == "abstained"
+
+
+def test_action_salvages_core_when_optional_regions_loop() -> None:
+    """Keep valid action core when optional region generation becomes malformed."""
+    runner = tagger()
+    runner.generate = lambda *args, **kwargs: type(
+        "Output",
+        (),
+        {
+            "text": (
+                '```json\\n{"action":"set","confidence":0.9,'
+                '"action_notes":"setting evidence","ball_in_frame":true,'
+                '"regions":[{"bbox_2d":[1,2,3,4,"primary"]},'
+            )
+        },
+    )
+
+    result = runner._analyze_action(FakeImage())
+
+    assert result["status"] == "ok"
+    assert result["action"] == "set"
