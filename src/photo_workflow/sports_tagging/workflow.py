@@ -120,13 +120,14 @@ def resolve_sport(paths: list[Path], override: str | None) -> str:
     return "volleyball"
 
 
-def run_folder(
+def run_folder(  # noqa: C901
     folder: Path,
     *,
     min_stars: int = 0,
     sport_override: str | None = None,
     limit: int | None = None,
     dry_run: bool = False,
+    resume_from: Path | None = None,
     tagger: Tagger | None = None,
 ) -> FolderRun:
     """
@@ -145,8 +146,23 @@ def run_folder(
     for xmp_path in selected_sidecars:
         validate_sidecar(xmp_path)
     model = tagger or QwenSportsTagger()
-    run_id = model.run_id
-    run_root = folder / ".photo-workflow-sports-v2" / run_id
+    resumed_records: list[SportsTagRecord] = []
+    if resume_from is not None:
+        resume_manifest = json.loads(resume_from.read_text())
+        if resume_manifest.get("schema") != "photo-action-tagging-v2-run/1.0":
+            raise SportsTagError("resume manifest is not a V2 run")
+        if resume_manifest.get("completed"):
+            raise SportsTagError("resume manifest is already completed")
+        if resume_manifest.get("selection", {}).get("folder") != str(folder.resolve()):
+            raise SportsTagError("resume manifest belongs to a different folder")
+        resumed_records = [
+            validate_record(value) for value in resume_manifest.get("records", [])
+        ]
+        run_id = str(resume_manifest["run_id"])
+        run_root = resume_from.parent
+    else:
+        run_id = model.run_id
+        run_root = folder / ".photo-workflow-sports-v2" / run_id
     backup_dir = run_root / "xmp-originals"
     manifest_path = run_root / "run.json"
     selection = {
@@ -156,10 +172,13 @@ def run_folder(
         "files": [str(path) for path in selected],
         "sport": sport,
     }
-    records: list[SportsTagRecord] = []
+    records: list[SportsTagRecord] = list(resumed_records)
+    completed_files = {record.file for record in resumed_records}
     run_root.mkdir(parents=True, exist_ok=True)
     try:
         for raw_path in selected:
+            if raw_path.name in completed_files:
+                continue
             record = validate_record(
                 model.analyze(raw_path, raw_path.with_suffix(".xmp"), sport, selection).as_dict()
             )
@@ -248,6 +267,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--min-stars", type=int, default=0)
     parser.add_argument("--max-files", type=int)
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--resume-from", type=Path)
     return parser.parse_args(argv)
 
 
@@ -267,6 +287,7 @@ def main(argv: list[str] | None = None) -> None:
             sport_override=args.sport,
             limit=args.max_files,
             dry_run=args.dry_run,
+            resume_from=args.resume_from,
         )
     except SportsTagError as error:
         LOGGER.error("%s", error)

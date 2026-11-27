@@ -53,6 +53,23 @@ def test_abstention_still_validates_regions() -> None:
         raise AssertionError("malformed abstention was accepted")
 
 
+def test_null_action_with_qualitative_confidence_is_abstention() -> None:
+    """Normalize Qwen's occasional null action plus low numeric confidence."""
+    runner = tagger()
+    runner.generate = lambda *args, **kwargs: type(
+        "Output",
+        (),
+        {
+            "text": (
+                '{"action":null,"confidence":0.6,"action_notes":"ambiguous",'
+                '"ball_in_frame":null,"regions":[]}'
+            )
+        },
+    )
+
+    assert runner._analyze_action(FakeImage())["status"] == "abstained"
+
+
 def test_player_tile_accepts_bare_model_array(monkeypatch) -> None:
     """Normalize Qwen's equivalent bare player-list response shape."""
     runner = tagger()
@@ -84,3 +101,39 @@ def test_player_tile_accepts_bare_model_array(monkeypatch) -> None:
 
     assert result["status"] == "ok"
     assert result["observed_players"] == ["12"]
+
+
+def test_action_bbox_accepts_repeated_role_tail() -> None:
+    """Normalize Qwen's common extra bbox role token."""
+    runner = tagger()
+    runner.generate = lambda *args, **kwargs: type(
+        "Output",
+        (),
+        {
+            "text": (
+                '{"action":null,"confidence":null,"action_notes":"ambiguous",'
+                '"ball_in_frame":null,"regions":[{"bbox_2d":[1,2,3,4,"primary"],'
+                '"role":"primary","evidence":"stance"}]}'
+            )
+        },
+    )
+
+    assert runner._analyze_action(FakeImage())["status"] == "abstained"
+
+
+def test_action_bbox_accepts_coordinate_scale_tail() -> None:
+    """Discard Qwen's repeated 1000 scale token after four coordinates."""
+    runner = tagger()
+    runner.generate = lambda *args, **kwargs: type(
+        "Output",
+        (),
+        {
+            "text": (
+                '{"action":null,"confidence":null,"action_notes":"ambiguous",'
+                '"ball_in_frame":null,"regions":[{"bbox_2d":[1,2,3,4,1000],'
+                '"role":"primary","evidence":"stance"}]}'
+            )
+        },
+    )
+
+    assert runner._analyze_action(FakeImage())["status"] == "abstained"

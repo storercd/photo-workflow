@@ -138,7 +138,7 @@ class QwenSportsTagger:
             _validate_action_region(region)
         action = payload["action"]
         confidence = payload["confidence"]
-        if action is None and confidence is None:
+        if action is None:
             return {
                 "status": "abstained",
                 "action": None,
@@ -381,6 +381,12 @@ def _validate_action_region(region: Any) -> None:
     if not isinstance(region, dict):
         raise SportsTagError("action region must be an object")
     bbox = region.get("bbox_2d", region.get("bbox"))
+    if (
+        isinstance(bbox, list)
+        and len(bbox) == 5
+        and (bbox[-1] == region.get("role") or bbox[-1] == 1000)
+    ):
+        bbox = bbox[:4]
     if (
         not isinstance(bbox, list)
         or len(bbox) != 4
