@@ -1,5 +1,6 @@
 """Tests for crop application settings and ratio selection helpers."""
 
+import sys
 from pathlib import Path
 
 import pytest
@@ -11,6 +12,7 @@ from PySide6.QtCore import (
     QMimeData,
     QPoint,
     QPointF,
+    QProcess,
     QSettings,
     QSize,
     Qt,
@@ -18,7 +20,7 @@ from PySide6.QtCore import (
 )
 from PySide6.QtGui import QCloseEvent, QDragEnterEvent, QDropEvent, QImage, QKeySequence, QShortcut
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QLabel
+from PySide6.QtWidgets import QApplication, QInputDialog, QLabel, QMessageBox
 
 from photo_workflow.editor import app as crop_app
 from photo_workflow.editor.app import (
@@ -583,6 +585,83 @@ def test_star_and_color_filter_menus_combine_and_mark_filtered_count() -> None:
     window._star_filter_actions[None].trigger()
     assert window._photos == [photos[0], photos[1]]
     assert window.position_count_label.text().startswith("2 / 2 [Filtered]")
+    window.close()
+    app.quit()
+
+
+def test_sports_tag_button_launches_current_minimum_star_filter(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """Launch the V2 command for the current folder and minimum rating."""
+    app = QApplication.instance() or QApplication([])
+    window = CropWindow()
+    raw = tmp_path / "photo.CR3"
+    raw.write_bytes(b"raw")
+    window._all_photos = [raw]
+    window._photos = [raw]
+    window._photo_ratings = {raw: (2, None)}
+    window._ratings_loaded = True
+    window._star_filter = 2
+    window._current_path = raw
+    starts: list[QProcess] = []
+    monkeypatch.setattr(
+        QInputDialog,
+        "getItem",
+        lambda *args, **kwargs: ("volleyball", True),
+    )
+    monkeypatch.setattr(
+        QMessageBox,
+        "question",
+        lambda *args, **kwargs: QMessageBox.StandardButton.Yes,
+    )
+    monkeypatch.setattr(QProcess, "start", lambda self: starts.append(self))
+
+    window._tag_current_sports_filter()
+
+    assert starts == [window._sports_process]
+    assert window._sports_process.program() == sys.executable
+    arguments = window._sports_process.arguments()
+    assert arguments == [
+        "-m",
+        "photo_workflow.sports_tagging.workflow",
+        str(tmp_path),
+        "--sport",
+        "volleyball",
+        "--min-stars",
+        "2",
+    ]
+    assert not window.sports_tag_button.isEnabled()
+    window._sports_process = None
+    window.close()
+    app.quit()
+
+
+def test_sports_tag_button_waits_for_other_xmp_writes(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """Do not run Sports while another editor worker owns an XMP write."""
+    app = QApplication.instance() or QApplication([])
+    window = CropWindow()
+    raw = tmp_path / "photo.CR3"
+    raw.write_bytes(b"raw")
+    window._all_photos = [raw]
+    window._current_path = raw
+    window._active_label_tasks[raw] = object()  # type: ignore[assignment]
+    warnings: list[str] = []
+    monkeypatch.setattr(
+        QMessageBox,
+        "warning",
+        lambda _self, _title, text: warnings.append(text),
+    )
+    monkeypatch.setattr(QProcess, "start", lambda self: pytest.fail("unexpected process"))
+
+    window._tag_current_sports_filter()
+
+    assert warnings and "write" in warnings[0]
+    assert window._sports_process is None
+    window._active_label_tasks.clear()
     window.close()
     app.quit()
 

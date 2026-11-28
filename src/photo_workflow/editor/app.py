@@ -60,6 +60,7 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QMainWindow,
     QMenu,
+    QMessageBox,
     QPlainTextEdit,
     QProgressBar,
     QSizePolicy,
@@ -853,6 +854,8 @@ class CropWindow(QMainWindow):
         self._active_label_tasks: dict[Path, PhotoLabelSaveTask] = {}
         self._notes_tasks: set[PhotoNotesSaveTask] = set()
         self._active_rating_write_tasks: dict[Path, PhotoRatingSaveTask] = {}
+        self._sports_process: QProcess | None = None
+        self._sports_process_output = ""
         self._review_mode = (
             settings is not None and settings.value("review_mode", False, type=bool)
         )
@@ -1018,6 +1021,14 @@ class CropWindow(QMainWindow):
         self.open_button.setToolTip(f"Open a photo folder ({shortcut_modifier()}O)")
         self.open_button.setAccessibleName("Open photo folder")
         self.open_button.setFixedSize(74, 28)
+        self.sports_tag_button = QToolButton()
+        self.sports_tag_button.setText("Sports")
+        self.sports_tag_button.setIcon(qta.icon("fa5s.tags"))
+        self.sports_tag_button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        self.sports_tag_button.setToolTip("Analyze and tag the current minimum-star filter")
+        self.sports_tag_button.setAccessibleName("Analyze and tag sports photos")
+        self.sports_tag_button.setFixedSize(86, 28)
+        self.sports_tag_button.setEnabled(False)
         self.previous_button = QToolButton()
         self.previous_button.setIcon(qta.icon("fa5s.chevron-left", color="#d8d8dc"))
         self.previous_button.setToolTip("Previous photo (←)")
@@ -1305,6 +1316,7 @@ class CropWindow(QMainWindow):
             self.mode_button,
             self.live_button,
             self.open_button,
+            self.sports_tag_button,
             self._divider(),
             navigation_panel,
             self._divider(),
@@ -1354,6 +1366,7 @@ class CropWindow(QMainWindow):
         self._populate_ratios()
         self._build_status_bar()
         self.open_button.clicked.connect(self._choose_folder)
+        self.sports_tag_button.clicked.connect(self._tag_current_sports_filter)
         self.previous_button.clicked.connect(lambda: self.navigate(-1))
         self.next_button.clicked.connect(lambda: self.navigate(1))
         self.ratio_combo.currentIndexChanged.connect(self._ratio_selected)
@@ -1435,7 +1448,7 @@ class CropWindow(QMainWindow):
 
     def _apply_flag_color(self) -> None:
         """Toggle the active flag color on the current photo's color label."""
-        if self._current_path is None:
+        if self._current_path is None or self._sports_tagging_running():
             return
         _, current_label = self._photo_ratings.get(self._current_path, (0, None))
         new_label = None if current_label == self._flag_color else self._flag_color
@@ -1446,7 +1459,7 @@ class CropWindow(QMainWindow):
 
     def _edit_notes(self) -> None:
         """Prompt for a note and save it as a "Notes: ..." keyword."""
-        if self._current_path is None:
+        if self._current_path is None or self._sports_tagging_running():
             return
         raw_path = self._current_path
         try:
@@ -1529,6 +1542,7 @@ class CropWindow(QMainWindow):
         self.star_filter_button.setEnabled(False)
         self.color_filter_button.setEnabled(False)
         self.flag_button.setEnabled(False)
+        self.sports_tag_button.setEnabled(False)
         self.rating_filter_panel.set_scanning(True)
         self.rating_filter_panel.set_progress(0, len(raw_paths))
         self.previous_button.setEnabled(False)
@@ -1579,6 +1593,7 @@ class CropWindow(QMainWindow):
         self.star_filter_button.setEnabled(True)
         self.color_filter_button.setEnabled(True)
         self.flag_button.setEnabled(True)
+        self.sports_tag_button.setEnabled(True)
         self._update_status_bar()
         self._refresh_rating_filter()
 
@@ -1947,7 +1962,11 @@ class CropWindow(QMainWindow):
 
     def _set_rating(self, stars: int) -> None:
         """Write a star rating to the current photo."""
-        if self._current_path is None or not self._ratings_loaded:
+        if (
+            self._sports_tagging_running()
+            or self._current_path is None
+            or not self._ratings_loaded
+        ):
             return
         task = PhotoRatingSaveTask(self._current_path, stars)
         task.signals.rating_saved.connect(self._rating_save_finished)
@@ -1970,7 +1989,12 @@ class CropWindow(QMainWindow):
 
     def _toggle_color(self, color: str | None) -> None:
         """Toggle a specific color label on the current photo."""
-        if color is None or self._current_path is None or not self._ratings_loaded:
+        if (
+            self._sports_tagging_running()
+            or color is None
+            or self._current_path is None
+            or not self._ratings_loaded
+        ):
             return
         _, current_label = self._photo_ratings.get(self._current_path, (0, None))
         new_label = None if current_label == color else color
@@ -2416,6 +2440,7 @@ class CropWindow(QMainWindow):
             self.star_filter_button.setEnabled(False)
             self.color_filter_button.setEnabled(False)
             self.flag_button.setEnabled(False)
+            self.sports_tag_button.setEnabled(False)
             self.previous_button.setEnabled(False)
             self.next_button.setEnabled(False)
             return
@@ -3161,7 +3186,12 @@ class CropWindow(QMainWindow):
 
     def _start_save(self) -> None:
         """Start writing the latest crop snapshot if the current photo is dirty."""
-        if not self._dirty or self._save_busy or self._current_path is None:
+        if (
+            self._sports_tagging_running()
+            or not self._dirty
+            or self._save_busy
+            or self._current_path is None
+        ):
             return
         if self._current_crop is None:
             return
@@ -3383,6 +3413,149 @@ class CropWindow(QMainWindow):
         if folder_text:
             self.open_folder(Path(folder_text))
 
+    def _tag_current_sports_filter(self) -> None:
+        """Run V2 sports tagging for the current folder and minimum-star filter."""
+        if self._current_path is None:
+            return
+        if self._live_mode:
+            QMessageBox.warning(
+                self,
+                "Leave Live mode",
+                "Sports tagging currently processes a completed normal folder only.",
+            )
+            return
+        if self._dirty or self._save_busy:
+            QMessageBox.warning(
+                self,
+                "Save crop first",
+                "Save or finish the current crop write before updating sports tags.",
+            )
+            return
+        if (
+            self._active_label_tasks
+            or self._active_rating_write_tasks
+            or self._notes_tasks
+        ):
+            QMessageBox.warning(
+                self,
+                "Wait for XMP writes",
+                "Finish the current rating, label, or notes write before sports tagging.",
+            )
+            return
+        if (
+            self._sports_process is not None
+            and self._sports_process.state() != QProcess.ProcessState.NotRunning
+        ):
+            QMessageBox.information(
+                self,
+                "Sports tagging active",
+                "The current sports-tagging batch is still running.",
+            )
+            return
+        sport, accepted = QInputDialog.getItem(
+            self,
+            "Sports tagging",
+            "Sport (this replaces the Sport keyword):",
+            ["volleyball"],
+            0,
+            False,
+        )
+        if not accepted:
+            return
+        minimum_stars = self._star_filter or 0
+        selected_count = sum(
+            self._photo_ratings.get(path, (0, None))[0] >= minimum_stars
+            for path in self._all_photos
+        )
+        answer = QMessageBox.question(
+            self,
+            "Run sports tagging",
+            f"Analyze and update {selected_count} photo(s) with {minimum_stars}+ stars "
+            f"as {sport}? Any processing or write failure will stop the batch.",
+        )
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+        process = QProcess(self)
+        process.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
+        process.setProgram(sys.executable)
+        process.setArguments(
+            [
+                "-m",
+                "photo_workflow.sports_tagging.workflow",
+                str(self._current_path.parent),
+                "--sport",
+                sport,
+                "--min-stars",
+                str(minimum_stars),
+            ]
+        )
+        process.readyReadStandardOutput.connect(self._read_sports_output)
+        process.finished.connect(self._sports_tagging_finished)
+        process.errorOccurred.connect(self._sports_tagging_error)
+        self._sports_process = process
+        self._sports_process_output = ""
+        self.sports_tag_button.setEnabled(False)
+        self._set_sports_tagging_busy(True)
+        self.save_label.setText("Tagging...")
+        process.start()
+
+    def _read_sports_output(self) -> None:
+        """Keep the latest command output visible in the editor status."""
+        if self._sports_process is None:
+            return
+        text = bytes(self._sports_process.readAllStandardOutput()).decode(
+            "utf-8", errors="replace"
+        )
+        self._sports_process_output += text
+        lines = [line.strip() for line in text.splitlines() if line.strip()]
+        if lines:
+            self.save_label.setText(lines[-1][-24:])
+
+    def _sports_tagging_finished(self, exit_code: int, exit_status: object) -> None:
+        """Report a completed or failed sports-tagging batch."""
+        self._set_sports_tagging_busy(False)
+        self.sports_tag_button.setEnabled(bool(self._all_photos and self._ratings_loaded))
+        if exit_code == 0 and exit_status == QProcess.ExitStatus.NormalExit:
+            self.save_label.setText("Sports tags updated")
+            QMessageBox.information(
+                self,
+                "Sports tagging complete",
+                "V2 sports tags were written successfully.",
+            )
+            return
+        self.save_label.setText("Sports tagging failed")
+        details = self._sports_process_output.strip()
+        QMessageBox.critical(
+            self,
+            "Sports tagging stopped",
+            details[-4000:] or "The sports-tagging process exited without output.",
+        )
+
+    def _sports_tagging_error(self, process_error: object) -> None:
+        """Report a process startup or execution failure."""
+        self._set_sports_tagging_busy(False)
+        self.sports_tag_button.setEnabled(bool(self._all_photos and self._ratings_loaded))
+        self.save_label.setText("Sports tagging failed")
+        QMessageBox.critical(
+            self,
+            "Sports tagging stopped",
+            f"Could not run the sports-tagging process: {process_error}",
+        )
+
+    def _set_sports_tagging_busy(self, busy: bool) -> None:
+        """Prevent concurrent UI-triggered ExifTool writes during a batch."""
+        self.toolbar_widget.setEnabled(not busy)
+        self.view.setEnabled(not busy)
+        self.cropped_preview.setEnabled(not busy)
+        self.sports_tag_button.setEnabled(not busy)
+
+    def _sports_tagging_running(self) -> bool:
+        """Return whether the V2 subprocess currently owns sidecar writes."""
+        return (
+            self._sports_process is not None
+            and self._sports_process.state() != QProcess.ProcessState.NotRunning
+        )
+
     def _open_dropped_path(self, resolved_path: DropTarget) -> None:
         """Open a dropped folder or its selected RAW photo."""
         folder, selected_photo = resolved_path
@@ -3406,6 +3579,17 @@ class CropWindow(QMainWindow):
 
     def closeEvent(self, event: object) -> None:
         """Wait for dirty crop data to be written before closing the window."""
+        if (
+            self._sports_process is not None
+            and self._sports_process.state() != QProcess.ProcessState.NotRunning
+        ):
+            QMessageBox.information(
+                self,
+                "Sports tagging active",
+                "Wait for the current sports-tagging batch to finish before closing.",
+            )
+            event.ignore()
+            return
         if self._dirty or self._save_busy:
             self._close_requested = True
             self._start_save()

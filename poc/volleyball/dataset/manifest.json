@@ -1,0 +1,2075 @@
+{
+  "schema": "volleyball-poc-dataset/1.0",
+  "seed": 20261119,
+  "sample_count": 100,
+  "archive_root": "/Volumes/photo-archive",
+  "label_directory": "/Users/christopherstorer/Downloads/photo-action-tagging-v1/labels",
+  "selection": {
+    "method": "proportional action stratification with event round-robin",
+    "source_records": 610,
+    "action_counts": {
+      "attack": 12,
+      "block": 8,
+      "celebration": 11,
+      "crowd": 2,
+      "dig": 6,
+      "huddle": 1,
+      "pass": 15,
+      "reset": 13,
+      "serve": 15,
+      "set": 10,
+      "tip": 7
+    },
+    "event_counts": {
+      "labels-ehs-at-marysville-pilchuk-2026-10-19.json": 14,
+      "labels-ehs-marysville-getchell-2026-10-21.json": 14,
+      "labels-ehs-marysville-pilchuk-2026-09-24.json": 13,
+      "labels-ehs-snohomish-2026-10-13.json": 16,
+      "labels-ehs-stanwood-2026-09-22.json": 14,
+      "labels-evcc-edmonds-2026-11-04.json": 14,
+      "labels-evcc-olympic-2026-10-14.json": 15
+    },
+    "records_with_player_labels": 85
+  },
+  "images": [
+    {
+      "id": "vb-001",
+      "raw_path": "/Volumes/photo-archive/2026/09/20260924-ehs-volleyball/20260924_193933_21_CDS13224.CR3",
+      "preview_path": "previews/vb-001-20260924_193933_21_CDS13224.jpg",
+      "preview_sha256": "d30edec4075440e1290d3d7e1dad7d061f0998995cc185ea9d8b7813c520c3d0",
+      "luna": {
+        "file": "20260924_193933_21_CDS13224-10ea079a87edfee0.jpg",
+        "action": "tip",
+        "primary_player": 9,
+        "involved_players": [],
+        "observed_players": [
+          9
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.75,
+        "confidence_primary_player": 0.98
+      },
+      "luna_source": "labels-ehs-marysville-pilchuk-2026-09-24.json"
+    },
+    {
+      "id": "vb-002",
+      "raw_path": "/Volumes/photo-archive/2026/09/20260924-ehs-volleyball/20260924_195507_97_CDS13640.CR3",
+      "preview_path": "previews/vb-002-20260924_195507_97_CDS13640.jpg",
+      "preview_sha256": "b2dccf85587fa6810d22b12f7f4588ac6788d0b7431a396f83980a417e10db53",
+      "luna": {
+        "file": "20260924_195507_97_CDS13640-a02e12c522bcca1c.jpg",
+        "action": "pass",
+        "primary_player": 3,
+        "involved_players": [],
+        "observed_players": [
+          3
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.95,
+        "confidence_primary_player": 0.6
+      },
+      "luna_source": "labels-ehs-marysville-pilchuk-2026-09-24.json"
+    },
+    {
+      "id": "vb-003",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261021-ehs-volleyball/20261021_191521_89_CDS16264.CR3",
+      "preview_path": "previews/vb-003-20261021_191521_89_CDS16264.jpg",
+      "preview_sha256": "1195ca9f45f9b21ecf3322cfe4632177770bfbf9dba1cf0b3e7857d29cf89aa5",
+      "luna": {
+        "file": "20261021_191521_89_CDS16264-ea572869ddb47ba1.jpg",
+        "action": "reset",
+        "action_notes": "pregame anthem singing",
+        "primary_player": 1,
+        "involved_players": [],
+        "observed_players": [
+          1
+        ],
+        "ball_in_frame": false,
+        "confidence_action": 0.5,
+        "confidence_primary_player": 0.95
+      },
+      "luna_source": "labels-ehs-marysville-getchell-2026-10-21.json"
+    },
+    {
+      "id": "vb-004",
+      "raw_path": "/Volumes/photo-archive/2026/11/20261104-evcc-volleyball/20261104_200714_83_CDS18420.CR3",
+      "preview_path": "previews/vb-004-20261104_200714_83_CDS18420.jpg",
+      "preview_sha256": "3ced312c01c83dcc3521c39b40c2520a9a09314d3ced5035426f9eb7b9d71e6a",
+      "luna": {
+        "file": "20261104_200714_83_CDS18420-2b1aecf75af2a1a9.jpg",
+        "action": "pass",
+        "primary_player": null,
+        "involved_players": [],
+        "observed_players": [
+          6
+        ],
+        "ball_in_frame": false,
+        "confidence_action": 0.6,
+        "confidence_primary_player": null
+      },
+      "luna_source": "labels-evcc-edmonds-2026-11-04.json"
+    },
+    {
+      "id": "vb-005",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261014-evcc-volleyball/20261014_203852_64_CDS18485.CR3",
+      "preview_path": "previews/vb-005-20261014_203852_64_CDS18485.jpg",
+      "preview_sha256": "3012c02b9fb45acd69f0238dd617340190b0e06b6ca8cccc050afb79aff48d49",
+      "luna": {
+        "file": "20261014_203852_64_CDS18485-b46f828bc267eacf.jpg",
+        "action": "reset",
+        "primary_player": 16,
+        "involved_players": [],
+        "observed_players": [
+          16
+        ],
+        "ball_in_frame": false,
+        "confidence_action": 0.9,
+        "confidence_primary_player": 0.65
+      },
+      "luna_source": "labels-evcc-olympic-2026-10-14.json"
+    },
+    {
+      "id": "vb-006",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261021-ehs-volleyball/20261021_201411_21_CDS17635.CR3",
+      "preview_path": "previews/vb-006-20261021_201411_21_CDS17635.jpg",
+      "preview_sha256": "6b927a2c3f61b3ad2e55847031b053130c52178897f744189e46af7bc741771e",
+      "luna": {
+        "file": "20261021_201411_21_CDS17635-ac1e16e4134ebcd4.jpg",
+        "action": "huddle",
+        "primary_player": null,
+        "involved_players": [],
+        "observed_players": [
+          2,
+          5,
+          6,
+          11,
+          14
+        ],
+        "ball_in_frame": false,
+        "confidence_action": 0.85,
+        "confidence_primary_player": null
+      },
+      "luna_source": "labels-ehs-marysville-getchell-2026-10-21.json"
+    },
+    {
+      "id": "vb-007",
+      "raw_path": "/Volumes/photo-archive/2026/11/20261104-evcc-volleyball/20261104_212031_28_CDS10629.CR3",
+      "preview_path": "previews/vb-007-20261104_212031_28_CDS10629.jpg",
+      "preview_sha256": "82155cc732ce72bb50b6ea78d76045e239599fd4615a5d0f1575d674502f3619",
+      "luna": {
+        "file": "20261104_212031_28_CDS10629-48910b24d6e8310b.jpg",
+        "action": "celebration",
+        "primary_player": 6,
+        "involved_players": [
+          4,
+          11
+        ],
+        "observed_players": [
+          4,
+          6,
+          11
+        ],
+        "ball_in_frame": false,
+        "confidence_action": 0.95,
+        "confidence_primary_player": 0.95
+      },
+      "luna_source": "labels-evcc-edmonds-2026-11-04.json"
+    },
+    {
+      "id": "vb-008",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261013-ehs-volleyball/20261013_193059_72_CDS15648.CR3",
+      "preview_path": "previews/vb-008-20261013_193059_72_CDS15648.jpg",
+      "preview_sha256": "fd16b18ff4245d2ab6ed92a593c44dad642ff6198bac5508fc37747e6b176dba",
+      "luna": {
+        "file": "20261013_193059_72_CDS15648-1160dc86b493131f.jpg",
+        "action": "attack",
+        "primary_player": 8,
+        "involved_players": [],
+        "observed_players": [
+          1,
+          2,
+          8
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.9,
+        "confidence_primary_player": 1.0
+      },
+      "luna_source": "labels-ehs-snohomish-2026-10-13.json"
+    },
+    {
+      "id": "vb-009",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261021-ehs-volleyball/20261021_200956_74_CDS17478.CR3",
+      "preview_path": "previews/vb-009-20261021_200956_74_CDS17478.jpg",
+      "preview_sha256": "cd93e8277bad0df131ba372a4898aa902b37905525ed8b490bfc131767acd8e4",
+      "luna": {
+        "file": "20261021_200956_74_CDS17478-ece246df316a323b.jpg",
+        "action": "attack",
+        "primary_player": null,
+        "involved_players": [],
+        "observed_players": [
+          11
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.85,
+        "confidence_primary_player": null
+      },
+      "luna_source": "labels-ehs-marysville-getchell-2026-10-21.json"
+    },
+    {
+      "id": "vb-010",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261021-ehs-volleyball/20261021_191605_95_CDS16267.CR3",
+      "preview_path": "previews/vb-010-20261021_191605_95_CDS16267.jpg",
+      "preview_sha256": "589a895e697fa153246f140e6e2c862a8e99bed2499f3466850d2a95f81a1470",
+      "luna": {
+        "file": "20261021_191605_95_CDS16267-766331e001b16b17.jpg",
+        "action": "celebration",
+        "primary_player": 1,
+        "involved_players": [
+          7
+        ],
+        "observed_players": [
+          1,
+          7
+        ],
+        "ball_in_frame": false,
+        "confidence_action": 0.85,
+        "confidence_primary_player": 0.95
+      },
+      "luna_source": "labels-ehs-marysville-getchell-2026-10-21.json"
+    },
+    {
+      "id": "vb-011",
+      "raw_path": "/Volumes/photo-archive/2026/11/20261104-evcc-volleyball/20261104_212940_56_CDS11218.CR3",
+      "preview_path": "previews/vb-011-20261104_212940_56_CDS11218.jpg",
+      "preview_sha256": "e84b2f72780dbec910923275cbd3c2708f47ce62badab4fee744f6f697c88e15",
+      "luna": {
+        "file": "20261104_212940_56_CDS11218-1216eb1751100582.jpg",
+        "action": "celebration",
+        "primary_player": 3,
+        "involved_players": [
+          4
+        ],
+        "observed_players": [
+          3,
+          4
+        ],
+        "ball_in_frame": false,
+        "confidence_action": 0.95,
+        "confidence_primary_player": 0.75
+      },
+      "luna_source": "labels-evcc-edmonds-2026-11-04.json"
+    },
+    {
+      "id": "vb-012",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261019-ehs-volleyball/20261019_200410_67_CDS15769.CR3",
+      "preview_path": "previews/vb-012-20261019_200410_67_CDS15769.jpg",
+      "preview_sha256": "ce164ab99f689dfe3577e1bd0f2c30e44a28d8cc5e688e09c097cb2e0cab081f",
+      "luna": {
+        "file": "20261019_200410_67_CDS15769-2a7ecfad7c2c830a.jpg",
+        "action": "reset",
+        "primary_player": null,
+        "involved_players": [],
+        "observed_players": [],
+        "ball_in_frame": false,
+        "confidence_action": 0.85,
+        "confidence_primary_player": null
+      },
+      "luna_source": "labels-ehs-at-marysville-pilchuk-2026-10-19.json"
+    },
+    {
+      "id": "vb-013",
+      "raw_path": "/Volumes/photo-archive/2026/09/20260922-ehs-volleyball/20260922_204553_43_CDS12019.CR3",
+      "preview_path": "previews/vb-013-20260922_204553_43_CDS12019.jpg",
+      "preview_sha256": "cf42ff92a406f740f7bcc0423ffa4bfac8bc2d102f0d5e4cd619f7d0d5869671",
+      "luna": {
+        "file": "20260922_204553_43_CDS12019-54cd893f3c8bcacb.jpg",
+        "action": "dig",
+        "primary_player": null,
+        "involved_players": [],
+        "observed_players": [],
+        "ball_in_frame": false,
+        "confidence_action": 0.6,
+        "confidence_primary_player": null
+      },
+      "luna_source": "labels-ehs-stanwood-2026-09-22.json"
+    },
+    {
+      "id": "vb-014",
+      "raw_path": "/Volumes/photo-archive/2026/09/20260924-ehs-volleyball/20260924_193345_71_CDS13097.CR3",
+      "preview_path": "previews/vb-014-20260924_193345_71_CDS13097.jpg",
+      "preview_sha256": "5c7f2af825d207d0e599781a3e4ed8979eb55fda4c4639c7ec949b56af082d6d",
+      "luna": {
+        "file": "20260924_193345_71_CDS13097-72c44dc6c29371e8.jpg",
+        "action": "attack",
+        "primary_player": 10,
+        "involved_players": [],
+        "observed_players": [
+          4,
+          10,
+          31
+        ],
+        "ball_in_frame": false,
+        "confidence_action": 0.5,
+        "confidence_primary_player": 0.95
+      },
+      "luna_source": "labels-ehs-marysville-pilchuk-2026-09-24.json"
+    },
+    {
+      "id": "vb-015",
+      "raw_path": "/Volumes/photo-archive/2026/11/20261104-evcc-volleyball/20261104_201002_06_CDS18547.CR3",
+      "preview_path": "previews/vb-015-20261104_201002_06_CDS18547.jpg",
+      "preview_sha256": "2e2bc6566986227091db08adf6588f48b32ccaaf12449b1df8f7585ab05761cb",
+      "luna": {
+        "file": "20261104_201002_06_CDS18547-92b1ed9660700913.jpg",
+        "action": "set",
+        "primary_player": 6,
+        "involved_players": [],
+        "observed_players": [
+          6
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.8,
+        "confidence_primary_player": 0.9
+      },
+      "luna_source": "labels-evcc-edmonds-2026-11-04.json"
+    },
+    {
+      "id": "vb-016",
+      "raw_path": "/Volumes/photo-archive/2026/09/20260922-ehs-volleyball/20260922_202618_75_CDS11711.CR3",
+      "preview_path": "previews/vb-016-20260922_202618_75_CDS11711.jpg",
+      "preview_sha256": "701a0a53c2fc7e15fa4c6d45a3260a1f4068ea483f95cd1564837bd29ff4ad98",
+      "luna": {
+        "file": "20260922_202618_75_CDS11711-e936f866c6c801f6.jpg",
+        "action": "celebration",
+        "primary_player": null,
+        "involved_players": [],
+        "observed_players": [
+          2,
+          8,
+          9
+        ],
+        "ball_in_frame": false,
+        "confidence_action": 0.95,
+        "confidence_primary_player": null
+      },
+      "luna_source": "labels-ehs-stanwood-2026-09-22.json"
+    },
+    {
+      "id": "vb-017",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261014-evcc-volleyball/20261014_202432_79_CDS18217.CR3",
+      "preview_path": "previews/vb-017-20261014_202432_79_CDS18217.jpg",
+      "preview_sha256": "afb9293ac7e6a22b89cae05cfe1a7d348180cdabeb3aad566c507a3c3a132121",
+      "luna": {
+        "file": "20261014_202432_79_CDS18217-8ad5e267f54c9183.jpg",
+        "action": "pass",
+        "primary_player": 9,
+        "involved_players": [],
+        "observed_players": [
+          9
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.95,
+        "confidence_primary_player": 0.9
+      },
+      "luna_source": "labels-evcc-olympic-2026-10-14.json"
+    },
+    {
+      "id": "vb-018",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261014-evcc-volleyball/20261014_193707_49_CDS17113.CR3",
+      "preview_path": "previews/vb-018-20261014_193707_49_CDS17113.jpg",
+      "preview_sha256": "018c81e720a113d586318be8ff8019bd2e134e239a61f8a5abb63055aecdcd3c",
+      "luna": {
+        "file": "20261014_193707_49_CDS17113-c14322f3143a078c.jpg",
+        "action": "serve",
+        "action_notes": "jump serve",
+        "primary_player": null,
+        "involved_players": [],
+        "observed_players": [],
+        "ball_in_frame": true,
+        "confidence_action": 0.9,
+        "confidence_primary_player": null
+      },
+      "luna_source": "labels-evcc-olympic-2026-10-14.json"
+    },
+    {
+      "id": "vb-019",
+      "raw_path": "/Volumes/photo-archive/2026/09/20260922-ehs-volleyball/20260922_200405_60_CDS11212.CR3",
+      "preview_path": "previews/vb-019-20260922_200405_60_CDS11212.jpg",
+      "preview_sha256": "7f2844497ad68db4d1062dc399cd5055efedd421a846a17a3a9f0e8bb69d6aae",
+      "luna": {
+        "file": "20260922_200405_60_CDS11212-7576276e4f6950a2.jpg",
+        "action": "crowd",
+        "action_notes": "referee on stand, crowd behind",
+        "primary_player": null,
+        "involved_players": [],
+        "observed_players": [],
+        "ball_in_frame": false,
+        "confidence_action": 0.6,
+        "confidence_primary_player": null
+      },
+      "luna_source": "labels-ehs-stanwood-2026-09-22.json"
+    },
+    {
+      "id": "vb-020",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261014-evcc-volleyball/20261014_192136_41_CDS16896.CR3",
+      "preview_path": "previews/vb-020-20261014_192136_41_CDS16896.jpg",
+      "preview_sha256": "531112b8b26d0938185267f4920a0a6cd097f0eb813b79ca6f832de302ddf04e",
+      "luna": {
+        "file": "20261014_192136_41_CDS16896-0d152d78a3dc7d82.jpg",
+        "action": "block",
+        "primary_player": 11,
+        "involved_players": [],
+        "observed_players": [
+          11
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.7,
+        "confidence_primary_player": 0.9
+      },
+      "luna_source": "labels-evcc-olympic-2026-10-14.json"
+    },
+    {
+      "id": "vb-021",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261014-evcc-volleyball/20261014_200231_66_CDS17705.CR3",
+      "preview_path": "previews/vb-021-20261014_200231_66_CDS17705.jpg",
+      "preview_sha256": "337577e9b9e14ab81132ad0fc86ec9902741f2571aac981d624a84f7b357b03b",
+      "luna": {
+        "file": "20261014_200231_66_CDS17705-a82c19d60c7366c9.jpg",
+        "action": "celebration",
+        "primary_player": null,
+        "involved_players": [],
+        "observed_players": [
+          6,
+          12
+        ],
+        "ball_in_frame": false,
+        "confidence_action": 0.95,
+        "confidence_primary_player": null
+      },
+      "luna_source": "labels-evcc-olympic-2026-10-14.json"
+    },
+    {
+      "id": "vb-022",
+      "raw_path": "/Volumes/photo-archive/2026/11/20261104-evcc-volleyball/20261104_213640_20_CDS17084.CR3",
+      "preview_path": "previews/vb-022-20261104_213640_20_CDS17084.jpg",
+      "preview_sha256": "654e4ebddd2d9d3cdb505b3144acbd685e055ef608493edc9b10037419b7088b",
+      "luna": {
+        "file": "20261104_213640_20_CDS17084-2e16259307bcc831.jpg",
+        "action": "attack",
+        "primary_player": null,
+        "involved_players": [
+          20
+        ],
+        "observed_players": [
+          10,
+          12,
+          20
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.85,
+        "confidence_primary_player": null
+      },
+      "luna_source": "labels-evcc-edmonds-2026-11-04.json"
+    },
+    {
+      "id": "vb-023",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261019-ehs-volleyball/20261019_191750_75_CDS14375.CR3",
+      "preview_path": "previews/vb-023-20261019_191750_75_CDS14375.jpg",
+      "preview_sha256": "2c8df2f45f59521e49d9ff369099950f70c125cd109933727c30992f636104ad",
+      "orientation": 8,
+      "model_input_oriented": false,
+      "luna": {
+        "file": "20261019_191750_75_CDS14375-82d3be732a91f5d6.jpg",
+        "action": "serve",
+        "primary_player": 9,
+        "involved_players": [],
+        "observed_players": [
+          9
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.95,
+        "confidence_primary_player": 0.85
+      },
+      "luna_source": "labels-ehs-at-marysville-pilchuk-2026-10-19.json"
+    },
+    {
+      "id": "vb-024",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261019-ehs-volleyball/20261019_194756_19_CDS15349.CR3",
+      "preview_path": "previews/vb-024-20261019_194756_19_CDS15349.jpg",
+      "preview_sha256": "3f5792d3c1aa5dd62db325acc5dd9f6ff63ed69bd416a316b60d9086e9c1893a",
+      "luna": {
+        "file": "20261019_194756_19_CDS15349-1666d783965de79e.jpg",
+        "action": "dig",
+        "primary_player": null,
+        "involved_players": [],
+        "observed_players": [
+          1,
+          3,
+          6,
+          9,
+          11
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.7,
+        "confidence_primary_player": null
+      },
+      "luna_source": "labels-ehs-at-marysville-pilchuk-2026-10-19.json"
+    },
+    {
+      "id": "vb-025",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261013-ehs-volleyball/20261013_202059_44_CDS16511.CR3",
+      "preview_path": "previews/vb-025-20261013_202059_44_CDS16511.jpg",
+      "preview_sha256": "101fcfbc4d96ffcafc4e684a7bc0cc993886ec125fe0a7b9b7504e7cd5468f9e",
+      "luna": {
+        "file": "20261013_202059_44_CDS16511-3528901166751d07.jpg",
+        "action": "reset",
+        "primary_player": 3,
+        "involved_players": [],
+        "observed_players": [
+          3
+        ],
+        "ball_in_frame": false,
+        "confidence_action": 0.7,
+        "confidence_primary_player": 0.9
+      },
+      "luna_source": "labels-ehs-snohomish-2026-10-13.json"
+    },
+    {
+      "id": "vb-026",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261021-ehs-volleyball/20261021_192753_27_CDS16558.CR3",
+      "preview_path": "previews/vb-026-20261021_192753_27_CDS16558.jpg",
+      "preview_sha256": "890b5613d497f4ca96890344e49e993be359682e184f1a92d1a22c146f2e76e3",
+      "luna": {
+        "file": "20261021_192753_27_CDS16558-e51774541be424ec.jpg",
+        "action": "dig",
+        "primary_player": null,
+        "involved_players": [],
+        "observed_players": [],
+        "ball_in_frame": true,
+        "confidence_action": 0.55,
+        "confidence_primary_player": null
+      },
+      "luna_source": "labels-ehs-marysville-getchell-2026-10-21.json"
+    },
+    {
+      "id": "vb-027",
+      "raw_path": "/Volumes/photo-archive/2026/09/20260924-ehs-volleyball/20260924_192652_36_CDS12952.CR3",
+      "preview_path": "previews/vb-027-20260924_192652_36_CDS12952.jpg",
+      "preview_sha256": "c82c7e5c5a16a7e59dcbe44de7dc93f19cf496523df63e15abe69b1bbd1fcfae",
+      "luna": {
+        "file": "20260924_192652_36_CDS12952-1cf556684ee2c853.jpg",
+        "action": "reset",
+        "primary_player": 10,
+        "involved_players": [],
+        "observed_players": [
+          2,
+          7,
+          10
+        ],
+        "ball_in_frame": false,
+        "confidence_action": 0.85,
+        "confidence_primary_player": 0.7
+      },
+      "luna_source": "labels-ehs-marysville-pilchuk-2026-09-24.json"
+    },
+    {
+      "id": "vb-028",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261021-ehs-volleyball/20261021_200506_92_CDS17279.CR3",
+      "preview_path": "previews/vb-028-20261021_200506_92_CDS17279.jpg",
+      "preview_sha256": "648b8df5cc67faa0a7499e6335451f0d0d4a38ee7d79a5a7290fcdb7f7d299ef",
+      "luna": {
+        "file": "20261021_200506_92_CDS17279-4c8ae22a14984122.jpg",
+        "action": "serve",
+        "primary_player": 11,
+        "involved_players": [],
+        "observed_players": [
+          11
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.9,
+        "confidence_primary_player": 0.8
+      },
+      "luna_source": "labels-ehs-marysville-getchell-2026-10-21.json"
+    },
+    {
+      "id": "vb-029",
+      "raw_path": "/Volumes/photo-archive/2026/09/20260922-ehs-volleyball/20260922_192252_55_CDS10289.CR3",
+      "preview_path": "previews/vb-029-20260922_192252_55_CDS10289.jpg",
+      "preview_sha256": "bdc2053cdbdd431fe684e15e86f1badb988f00c2ef35ae5e305adc29ff8da744",
+      "luna": {
+        "file": "20260922_192252_55_CDS10289-807829b621fcd433.jpg",
+        "action": "attack",
+        "primary_player": null,
+        "involved_players": [],
+        "observed_players": [],
+        "ball_in_frame": true,
+        "confidence_action": 0.7,
+        "confidence_primary_player": null
+      },
+      "luna_source": "labels-ehs-stanwood-2026-09-22.json"
+    },
+    {
+      "id": "vb-030",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261019-ehs-volleyball/20261019_191010_30_CDS14069.CR3",
+      "preview_path": "previews/vb-030-20261019_191010_30_CDS14069.jpg",
+      "preview_sha256": "53376300c461844025c409bf5c1d2ff052943181165ecd3471cfe2798e08c7a1",
+      "luna": {
+        "file": "20261019_191010_30_CDS14069-885bb6c01474924c.jpg",
+        "action": "set",
+        "primary_player": 4,
+        "involved_players": [],
+        "observed_players": [
+          4
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.85,
+        "confidence_primary_player": 0.95
+      },
+      "luna_source": "labels-ehs-at-marysville-pilchuk-2026-10-19.json"
+    },
+    {
+      "id": "vb-031",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261014-evcc-volleyball/20261014_202707_55_CDS18274.CR3",
+      "preview_path": "previews/vb-031-20261014_202707_55_CDS18274.jpg",
+      "preview_sha256": "3f7c3557a11acec7ef84719b6ba4b0b4fa01c490a7027c91e47fa0b5a585ded7",
+      "luna": {
+        "file": "20261014_202707_55_CDS18274-7b1c41c7d039062c.jpg",
+        "action": "serve",
+        "primary_player": 12,
+        "involved_players": [],
+        "observed_players": [
+          12
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.65,
+        "confidence_primary_player": 0.9
+      },
+      "luna_source": "labels-evcc-olympic-2026-10-14.json"
+    },
+    {
+      "id": "vb-032",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261014-evcc-volleyball/20261014_203226_05_CDS18441.CR3",
+      "preview_path": "previews/vb-032-20261014_203226_05_CDS18441.jpg",
+      "preview_sha256": "6d33bf924d09bd7ae5a10fbb79eba2635e0a87b2e67d294ff893efd104bd4e20",
+      "luna": {
+        "file": "20261014_203226_05_CDS18441-fafcd1cfb89708a9.jpg",
+        "action": "pass",
+        "primary_player": 8,
+        "involved_players": [
+          12
+        ],
+        "observed_players": [
+          6,
+          8,
+          12
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.9,
+        "confidence_primary_player": 0.95
+      },
+      "luna_source": "labels-evcc-olympic-2026-10-14.json"
+    },
+    {
+      "id": "vb-033",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261014-evcc-volleyball/20261014_205105_09_CDS18843.CR3",
+      "preview_path": "previews/vb-033-20261014_205105_09_CDS18843.jpg",
+      "preview_sha256": "dd6fb0b1b998bdb4046a792ba1331e86dfd73686088b2fdbfdbb1d74502d8dde",
+      "luna": {
+        "file": "20261014_205105_09_CDS18843-573e4c55a527b9c1.jpg",
+        "action": "dig",
+        "primary_player": null,
+        "involved_players": [
+          9
+        ],
+        "observed_players": [
+          9
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.8,
+        "confidence_primary_player": null
+      },
+      "luna_source": "labels-evcc-olympic-2026-10-14.json"
+    },
+    {
+      "id": "vb-034",
+      "raw_path": "/Volumes/photo-archive/2026/11/20261104-evcc-volleyball/20261104_210228_79_CDS19980.CR3",
+      "preview_path": "previews/vb-034-20261104_210228_79_CDS19980.jpg",
+      "preview_sha256": "3d8f7760f2e6b6112dd3db3cb8f85eaf35b22a3bd686ffc09e95d308fb4f53b0",
+      "luna": {
+        "file": "20261104_210228_79_CDS19980-69ae535bb4fc4fc8.jpg",
+        "action": "set",
+        "action_notes": "one-handed set",
+        "primary_player": 4,
+        "involved_players": [],
+        "observed_players": [
+          4,
+          9,
+          10,
+          15
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.8,
+        "confidence_primary_player": 0.65
+      },
+      "luna_source": "labels-evcc-edmonds-2026-11-04.json"
+    },
+    {
+      "id": "vb-035",
+      "raw_path": "/Volumes/photo-archive/2026/09/20260924-ehs-volleyball/20260924_200904_39_CDS14313.CR3",
+      "preview_path": "previews/vb-035-20260924_200904_39_CDS14313.jpg",
+      "preview_sha256": "b5abd6b3a365c30ff505acbcf2a2bdf3aa43645dae0990ffb455808042286eda",
+      "orientation": 8,
+      "model_input_oriented": false,
+      "luna": {
+        "file": "20260924_200904_39_CDS14313-1f595be7ac6ac0b8.jpg",
+        "action": "serve",
+        "action_notes": "jump serve",
+        "primary_player": null,
+        "involved_players": [],
+        "observed_players": [
+          5
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.9,
+        "confidence_primary_player": null
+      },
+      "luna_source": "labels-ehs-marysville-pilchuk-2026-09-24.json"
+    },
+    {
+      "id": "vb-036",
+      "raw_path": "/Volumes/photo-archive/2026/11/20261104-evcc-volleyball/20261104_210649_92_CDS10136.CR3",
+      "preview_path": "previews/vb-036-20261104_210649_92_CDS10136.jpg",
+      "preview_sha256": "c224c31acbdca86a211f10fe942dfd069699fd59385af44a214e834c52732787",
+      "luna": {
+        "file": "20261104_210649_92_CDS10136-cd67a4d30b93d2bf.jpg",
+        "action": "pass",
+        "primary_player": 6,
+        "involved_players": [],
+        "observed_players": [
+          1,
+          5,
+          6,
+          8,
+          9,
+          11
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.9,
+        "confidence_primary_player": 0.95
+      },
+      "luna_source": "labels-evcc-edmonds-2026-11-04.json"
+    },
+    {
+      "id": "vb-037",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261021-ehs-volleyball/20261021_194317_74_CDS16850.CR3",
+      "preview_path": "previews/vb-037-20261021_194317_74_CDS16850.jpg",
+      "preview_sha256": "4e61863c8ae114c4d2a9ab76104d3488e58b917cb6fe4dd055ecc2407c097274",
+      "luna": {
+        "file": "20261021_194317_74_CDS16850-55be772182403ea4.jpg",
+        "action": "reset",
+        "primary_player": 3,
+        "involved_players": [],
+        "observed_players": [
+          3,
+          14
+        ],
+        "ball_in_frame": false,
+        "confidence_action": 0.55,
+        "confidence_primary_player": 0.9
+      },
+      "luna_source": "labels-ehs-marysville-getchell-2026-10-21.json"
+    },
+    {
+      "id": "vb-038",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261019-ehs-volleyball/20261019_194611_78_CDS15253.CR3",
+      "preview_path": "previews/vb-038-20261019_194611_78_CDS15253.jpg",
+      "preview_sha256": "761252673835350b17eca85230470703cefea2da19742da494bb16bc676f6d0f",
+      "luna": {
+        "file": "20261019_194611_78_CDS15253-67b67d59d9e83859.jpg",
+        "action": "celebration",
+        "primary_player": 12,
+        "involved_players": [],
+        "observed_players": [
+          1,
+          2,
+          11,
+          12,
+          13
+        ],
+        "ball_in_frame": false,
+        "confidence_action": 0.95,
+        "confidence_primary_player": 0.95
+      },
+      "luna_source": "labels-ehs-at-marysville-pilchuk-2026-10-19.json"
+    },
+    {
+      "id": "vb-039",
+      "raw_path": "/Volumes/photo-archive/2026/09/20260922-ehs-volleyball/20260922_204731_94_CDS12061.CR3",
+      "preview_path": "previews/vb-039-20260922_204731_94_CDS12061.jpg",
+      "preview_sha256": "cab03d630f90f28d75b8ca74938c9cbf21f547056b853aba99e04f02762a4ece",
+      "luna": {
+        "file": "20260922_204731_94_CDS12061-c010a8352466a3c8.jpg",
+        "action": "celebration",
+        "primary_player": 13,
+        "involved_players": [
+          12
+        ],
+        "observed_players": [
+          2,
+          5,
+          12,
+          13
+        ],
+        "ball_in_frame": false,
+        "confidence_action": 0.95,
+        "confidence_primary_player": 0.98
+      },
+      "luna_source": "labels-ehs-stanwood-2026-09-22.json"
+    },
+    {
+      "id": "vb-040",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261019-ehs-volleyball/20261019_200605_95_CDS15911.CR3",
+      "preview_path": "previews/vb-040-20261019_200605_95_CDS15911.jpg",
+      "preview_sha256": "2db1ad44a31c48cc342a696fa87b7b4aa4f008188dcc96f34653c93ceaeec1b2",
+      "luna": {
+        "file": "20261019_200605_95_CDS15911-39f08fc094b63f7b.jpg",
+        "action": "attack",
+        "primary_player": 12,
+        "involved_players": [],
+        "observed_players": [
+          12
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.9,
+        "confidence_primary_player": 0.95
+      },
+      "luna_source": "labels-ehs-at-marysville-pilchuk-2026-10-19.json"
+    },
+    {
+      "id": "vb-041",
+      "raw_path": "/Volumes/photo-archive/2026/11/20261104-evcc-volleyball/20261104_210056_83_CDS19868.CR3",
+      "preview_path": "previews/vb-041-20261104_210056_83_CDS19868.jpg",
+      "preview_sha256": "74a7a0a98ecfcd412db7f48de651e8c7fc6ede9d9baabdaffd5a99f504d20949",
+      "luna": {
+        "file": "20261104_210056_83_CDS19868-a2b582d9a2b265e3.jpg",
+        "action": "dig",
+        "primary_player": 8,
+        "involved_players": [],
+        "observed_players": [
+          2,
+          4,
+          8
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.65,
+        "confidence_primary_player": 0.85
+      },
+      "luna_source": "labels-evcc-edmonds-2026-11-04.json"
+    },
+    {
+      "id": "vb-042",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261013-ehs-volleyball/20261013_192050_64_CDS15326.CR3",
+      "preview_path": "previews/vb-042-20261013_192050_64_CDS15326.jpg",
+      "preview_sha256": "896dcf129b014031b8798f21a62142c46130629655b52521b303e47ffe0cd311",
+      "luna": {
+        "file": "20261013_192050_64_CDS15326-ea85b87758c93e67.jpg",
+        "action": "serve",
+        "primary_player": null,
+        "involved_players": [],
+        "observed_players": [],
+        "ball_in_frame": true,
+        "confidence_action": 0.9,
+        "confidence_primary_player": null
+      },
+      "luna_source": "labels-ehs-snohomish-2026-10-13.json"
+    },
+    {
+      "id": "vb-043",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261014-evcc-volleyball/20261014_200355_30_CDS17725.CR3",
+      "preview_path": "previews/vb-043-20261014_200355_30_CDS17725.jpg",
+      "preview_sha256": "3e7a88e5263dac101f30f672087dee3aeb5c19c87104e4e4f9623e951bc15127",
+      "luna": {
+        "file": "20261014_200355_30_CDS17725-b85357b31641bae4.jpg",
+        "action": "attack",
+        "primary_player": 12,
+        "involved_players": [
+          6,
+          11
+        ],
+        "observed_players": [
+          6,
+          11,
+          12
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.85,
+        "confidence_primary_player": 0.9
+      },
+      "luna_source": "labels-evcc-olympic-2026-10-14.json"
+    },
+    {
+      "id": "vb-044",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261019-ehs-volleyball/20261019_192245_33_CDS14582.CR3",
+      "preview_path": "previews/vb-044-20261019_192245_33_CDS14582.jpg",
+      "preview_sha256": "4ac0eca9f8ea7f4923501945fb7bb15c4a2c05a11f7508828cc99a78d73c1b32",
+      "luna": {
+        "file": "20261019_192245_33_CDS14582-8ea42747d9293309.jpg",
+        "action": "block",
+        "primary_player": 12,
+        "involved_players": [
+          6
+        ],
+        "observed_players": [
+          2,
+          6,
+          12
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.85,
+        "confidence_primary_player": 0.95
+      },
+      "luna_source": "labels-ehs-at-marysville-pilchuk-2026-10-19.json"
+    },
+    {
+      "id": "vb-045",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261014-evcc-volleyball/20261014_210448_23_CDS19179.CR3",
+      "preview_path": "previews/vb-045-20261014_210448_23_CDS19179.jpg",
+      "preview_sha256": "698cdebe1d734dca462da7cf5cb31dc3f17dfd888daf9105b70d148e24ef9477",
+      "luna": {
+        "file": "20261014_210448_23_CDS19179-e3a99eeab90934b1.jpg",
+        "action": "attack",
+        "primary_player": 9,
+        "involved_players": [
+          14
+        ],
+        "observed_players": [
+          9,
+          14
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.9,
+        "confidence_primary_player": 0.95
+      },
+      "luna_source": "labels-evcc-olympic-2026-10-14.json"
+    },
+    {
+      "id": "vb-046",
+      "raw_path": "/Volumes/photo-archive/2026/09/20260922-ehs-volleyball/20260922_202259_57_CDS11600.CR3",
+      "preview_path": "previews/vb-046-20260922_202259_57_CDS11600.jpg",
+      "preview_sha256": "9bcc5fd550dc1fe7606dfb8d34605b93c0d5a5a3cff7b28187a8418be63bc2c6",
+      "luna": {
+        "file": "20260922_202259_57_CDS11600-b2018f7e81279e55.jpg",
+        "action": "serve",
+        "primary_player": 1,
+        "involved_players": [],
+        "observed_players": [
+          1
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.95,
+        "confidence_primary_player": 0.98
+      },
+      "luna_source": "labels-ehs-stanwood-2026-09-22.json"
+    },
+    {
+      "id": "vb-047",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261021-ehs-volleyball/20261021_192601_75_CDS16509.CR3",
+      "preview_path": "previews/vb-047-20261021_192601_75_CDS16509.jpg",
+      "preview_sha256": "2cc8e1285e6f784bd940ff4241a6f334c15e3f98523feb547b93b0af311a2b4e",
+      "luna": {
+        "file": "20261021_192601_75_CDS16509-d42e4ddb0992f100.jpg",
+        "action": "serve",
+        "primary_player": 11,
+        "involved_players": [],
+        "observed_players": [
+          11
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.9,
+        "confidence_primary_player": 0.75
+      },
+      "luna_source": "labels-ehs-marysville-getchell-2026-10-21.json"
+    },
+    {
+      "id": "vb-048",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261013-ehs-volleyball/20261013_200836_83_CDS16376.CR3",
+      "preview_path": "previews/vb-048-20261013_200836_83_CDS16376.jpg",
+      "preview_sha256": "63ad74d214b8d0f0ab3935c569e590f1277231c2cc579ec119a138833663ddd4",
+      "luna": {
+        "file": "20261013_200836_83_CDS16376-792a2cc109fb700c.jpg",
+        "action": "tip",
+        "primary_player": 6,
+        "involved_players": [
+          5
+        ],
+        "observed_players": [
+          5,
+          6
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.75,
+        "confidence_primary_player": 1.0
+      },
+      "luna_source": "labels-ehs-snohomish-2026-10-13.json"
+    },
+    {
+      "id": "vb-049",
+      "raw_path": "/Volumes/photo-archive/2026/09/20260924-ehs-volleyball/20260924_200546_05_CDS14145.CR3",
+      "preview_path": "previews/vb-049-20260924_200546_05_CDS14145.jpg",
+      "preview_sha256": "aacf338c6164fbdeac9b4a6645313d9d36431c5a635b09f8f0be2f8d0cc57704",
+      "luna": {
+        "file": "20260924_200546_05_CDS14145-c59b606aaf9eb41e.jpg",
+        "action": "block",
+        "primary_player": 8,
+        "involved_players": [],
+        "observed_players": [
+          4,
+          8
+        ],
+        "ball_in_frame": false,
+        "confidence_action": 0.85,
+        "confidence_primary_player": 0.99
+      },
+      "luna_source": "labels-ehs-marysville-pilchuk-2026-09-24.json"
+    },
+    {
+      "id": "vb-050",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261013-ehs-volleyball/20261013_203001_20_CDS16792.CR3",
+      "preview_path": "previews/vb-050-20261013_203001_20_CDS16792.jpg",
+      "preview_sha256": "34037aee2b2ed68c88619bc9d220691ac0e56546f539e2cafffc5e16bfb68df8",
+      "luna": {
+        "file": "20261013_203001_20_CDS16792-5eb95558cca12571.jpg",
+        "action": "crowd",
+        "primary_player": null,
+        "involved_players": [],
+        "observed_players": [
+          11
+        ],
+        "ball_in_frame": false,
+        "confidence_action": 0.95,
+        "confidence_primary_player": null
+      },
+      "luna_source": "labels-ehs-snohomish-2026-10-13.json"
+    },
+    {
+      "id": "vb-051",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261019-ehs-volleyball/20261019_194807_99_CDS15370.CR3",
+      "preview_path": "previews/vb-051-20261019_194807_99_CDS15370.jpg",
+      "preview_sha256": "159eb6f61ea64da94027d67c3a8864866f897e480c744ea36ee9579af06118f3",
+      "luna": {
+        "file": "20261019_194807_99_CDS15370-04292beb46004bcc.jpg",
+        "action": "pass",
+        "primary_player": 5,
+        "involved_players": [],
+        "observed_players": [
+          5,
+          7
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.7,
+        "confidence_primary_player": 0.95
+      },
+      "luna_source": "labels-ehs-at-marysville-pilchuk-2026-10-19.json"
+    },
+    {
+      "id": "vb-052",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261013-ehs-volleyball/20261013_202816_51_CDS16708.CR3",
+      "preview_path": "previews/vb-052-20261013_202816_51_CDS16708.jpg",
+      "preview_sha256": "ea93f1cb214000eee7b973d3ce6abcd777c81fac04118d5e7b7866de68e628e0",
+      "luna": {
+        "file": "20261013_202816_51_CDS16708-2aeeef9e60449072.jpg",
+        "action": "set",
+        "primary_player": 8,
+        "involved_players": [],
+        "observed_players": [
+          4,
+          7,
+          8,
+          10
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.95,
+        "confidence_primary_player": 1.0
+      },
+      "luna_source": "labels-ehs-snohomish-2026-10-13.json"
+    },
+    {
+      "id": "vb-053",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261013-ehs-volleyball/20261013_202612_44_CDS16652.CR3",
+      "preview_path": "previews/vb-053-20261013_202612_44_CDS16652.jpg",
+      "preview_sha256": "081de8931ccd62bb409902e46e055c92ddab421ae1f45ef34f123b32fb6e39f0",
+      "luna": {
+        "file": "20261013_202612_44_CDS16652-e8f92db1d6adedd7.jpg",
+        "action": "celebration",
+        "primary_player": null,
+        "involved_players": [
+          1
+        ],
+        "observed_players": [
+          1,
+          9
+        ],
+        "ball_in_frame": false,
+        "confidence_action": 0.85,
+        "confidence_primary_player": null
+      },
+      "luna_source": "labels-ehs-snohomish-2026-10-13.json"
+    },
+    {
+      "id": "vb-054",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261021-ehs-volleyball/20261021_193139_39_CDS16696.CR3",
+      "preview_path": "previews/vb-054-20261021_193139_39_CDS16696.jpg",
+      "preview_sha256": "b3d709b81b7f0834ceb6449891bbe55cfdd0e99cd1c60436b68d15943ce03297",
+      "luna": {
+        "file": "20261021_193139_39_CDS16696-6ab5cc8416f67607.jpg",
+        "action": "tip",
+        "action_notes": "one-handed tip at the net",
+        "primary_player": null,
+        "involved_players": [],
+        "observed_players": [
+          4,
+          11
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.6,
+        "confidence_primary_player": null
+      },
+      "luna_source": "labels-ehs-marysville-getchell-2026-10-21.json"
+    },
+    {
+      "id": "vb-055",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261021-ehs-volleyball/20261021_193546_86_CDS16786.CR3",
+      "preview_path": "previews/vb-055-20261021_193546_86_CDS16786.jpg",
+      "preview_sha256": "39c903d5e0bcff8576f844617cca4ee72cfc6079e1e23d6888c75658cbf9fb59",
+      "luna": {
+        "file": "20261021_193546_86_CDS16786-59726b6a9976157d.jpg",
+        "action": "pass",
+        "primary_player": null,
+        "involved_players": [],
+        "observed_players": [
+          1,
+          3,
+          5
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.7,
+        "confidence_primary_player": null
+      },
+      "luna_source": "labels-ehs-marysville-getchell-2026-10-21.json"
+    },
+    {
+      "id": "vb-056",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261013-ehs-volleyball/20261013_191752_42_CDS15199.CR3",
+      "preview_path": "previews/vb-056-20261013_191752_42_CDS15199.jpg",
+      "preview_sha256": "ff0f944d25e8baf7cdcbab26c145c73549577c46618dbedd671fa8fd8e1fd0e8",
+      "luna": {
+        "file": "20261013_191752_42_CDS15199-7a7fa98835874013.jpg",
+        "action": "celebration",
+        "primary_player": 6,
+        "involved_players": [
+          4,
+          9
+        ],
+        "observed_players": [
+          4,
+          6,
+          9
+        ],
+        "ball_in_frame": false,
+        "confidence_action": 0.95,
+        "confidence_primary_player": 0.9
+      },
+      "luna_source": "labels-ehs-snohomish-2026-10-13.json"
+    },
+    {
+      "id": "vb-057",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261021-ehs-volleyball/20261021_201333_21_CDS17609.CR3",
+      "preview_path": "previews/vb-057-20261021_201333_21_CDS17609.jpg",
+      "preview_sha256": "e64b06739dd3957a9b78104e569e98941ccd345e9594e33e79afe0a694d622e7",
+      "luna": {
+        "file": "20261021_201333_21_CDS17609-2343163511cf5fe8.jpg",
+        "action": "attack",
+        "primary_player": 11,
+        "involved_players": [],
+        "observed_players": [
+          11
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.8,
+        "confidence_primary_player": 0.8
+      },
+      "luna_source": "labels-ehs-marysville-getchell-2026-10-21.json"
+    },
+    {
+      "id": "vb-058",
+      "raw_path": "/Volumes/photo-archive/2026/09/20260922-ehs-volleyball/20260922_202605_22_CDS11688.CR3",
+      "preview_path": "previews/vb-058-20260922_202605_22_CDS11688.jpg",
+      "preview_sha256": "494b997f61aa0f41da07000cda0d5f2f8f9a9f1a7b8b42a1090a9ae0cef7834b",
+      "luna": {
+        "file": "20260922_202605_22_CDS11688-e5721fb21af53a38.jpg",
+        "action": "serve",
+        "primary_player": 10,
+        "involved_players": [],
+        "observed_players": [
+          10
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.95,
+        "confidence_primary_player": 0.98
+      },
+      "luna_source": "labels-ehs-stanwood-2026-09-22.json"
+    },
+    {
+      "id": "vb-059",
+      "raw_path": "/Volumes/photo-archive/2026/09/20260922-ehs-volleyball/20260922_191059_82_CDS10038.CR3",
+      "preview_path": "previews/vb-059-20260922_191059_82_CDS10038.jpg",
+      "preview_sha256": "10ec5b996881a6e58258e349ce0555a0a50f0decb2f6b5e2b0cc13153cdb94f3",
+      "luna": {
+        "file": "20260922_191059_82_CDS10038-6c453b0f0e5b3cf3.jpg",
+        "action": "pass",
+        "primary_player": null,
+        "involved_players": [],
+        "observed_players": [
+          3,
+          5,
+          11
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.9,
+        "confidence_primary_player": null
+      },
+      "luna_source": "labels-ehs-stanwood-2026-09-22.json"
+    },
+    {
+      "id": "vb-060",
+      "raw_path": "/Volumes/photo-archive/2026/09/20260924-ehs-volleyball/20260924_193127_59_CDS13025.CR3",
+      "preview_path": "previews/vb-060-20260924_193127_59_CDS13025.jpg",
+      "preview_sha256": "3e74f187ed8a0bffeee91217843d84bfad788a7fac33232dcf85565a21538265",
+      "luna": {
+        "file": "20260924_193127_59_CDS13025-904d7f83e8a6c541.jpg",
+        "action": "celebration",
+        "primary_player": 13,
+        "involved_players": [
+          4,
+          12,
+          14
+        ],
+        "observed_players": [
+          4,
+          12,
+          13,
+          14
+        ],
+        "ball_in_frame": false,
+        "confidence_action": 0.95,
+        "confidence_primary_player": 0.9
+      },
+      "luna_source": "labels-ehs-marysville-pilchuk-2026-09-24.json"
+    },
+    {
+      "id": "vb-061",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261021-ehs-volleyball/20261021_195327_82_CDS17006.CR3",
+      "preview_path": "previews/vb-061-20261021_195327_82_CDS17006.jpg",
+      "preview_sha256": "4bee1cacf03e8f7b4df29fd6606152ae9da9f08443e1f2809b92c070d5aeb213",
+      "luna": {
+        "file": "20261021_195327_82_CDS17006-bf40aa369353d1f5.jpg",
+        "action": "block",
+        "primary_player": 11,
+        "involved_players": [
+          14
+        ],
+        "observed_players": [
+          11,
+          14
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.9,
+        "confidence_primary_player": 0.95
+      },
+      "luna_source": "labels-ehs-marysville-getchell-2026-10-21.json"
+    },
+    {
+      "id": "vb-062",
+      "raw_path": "/Volumes/photo-archive/2026/11/20261104-evcc-volleyball/20261104_211408_18_CDS10426.CR3",
+      "preview_path": "previews/vb-062-20261104_211408_18_CDS10426.jpg",
+      "preview_sha256": "320324c6288b600d72f2021ac4e6527ac37a6d1e086da64ecd662ab9a10b52f0",
+      "luna": {
+        "file": "20261104_211408_18_CDS10426-2dee2304beb6eb31.jpg",
+        "action": "reset",
+        "primary_player": null,
+        "involved_players": [],
+        "observed_players": [
+          1,
+          2,
+          4,
+          8,
+          16,
+          18,
+          20
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.7,
+        "confidence_primary_player": null
+      },
+      "luna_source": "labels-evcc-edmonds-2026-11-04.json"
+    },
+    {
+      "id": "vb-063",
+      "raw_path": "/Volumes/photo-archive/2026/09/20260924-ehs-volleyball/20260924_200904_53_CDS14314.CR3",
+      "preview_path": "previews/vb-063-20260924_200904_53_CDS14314.jpg",
+      "preview_sha256": "0dd82ca1d86a40a1b39f44945766b176c68c4655081900de7151bb53e1a74bda",
+      "luna": {
+        "file": "20260924_200904_53_CDS14314-ccf8af12c2bf175f.jpg",
+        "action": "serve",
+        "action_notes": "jump serve",
+        "primary_player": 4,
+        "involved_players": [],
+        "observed_players": [
+          4,
+          5
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.9,
+        "confidence_primary_player": 0.6
+      },
+      "luna_source": "labels-ehs-marysville-pilchuk-2026-09-24.json"
+    },
+    {
+      "id": "vb-064",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261021-ehs-volleyball/20261021_193006_25_CDS16636.CR3",
+      "preview_path": "previews/vb-064-20261021_193006_25_CDS16636.jpg",
+      "preview_sha256": "84c48ea147f7f8bc30dc2c63e646fff0e827452c126caec55a227b4458c6ef5d",
+      "luna": {
+        "file": "20261021_193006_25_CDS16636-5b7cf470d4be8d5d.jpg",
+        "action": "pass",
+        "primary_player": null,
+        "involved_players": [],
+        "observed_players": [],
+        "ball_in_frame": true,
+        "confidence_action": 0.9,
+        "confidence_primary_player": null
+      },
+      "luna_source": "labels-ehs-marysville-getchell-2026-10-21.json"
+    },
+    {
+      "id": "vb-065",
+      "raw_path": "/Volumes/photo-archive/2026/09/20260924-ehs-volleyball/20260924_200714_23_CDS14225.CR3",
+      "preview_path": "previews/vb-065-20260924_200714_23_CDS14225.jpg",
+      "preview_sha256": "15e72b6d70ef71b9b8bed29206bc4b9e999138c3371892c23f65d44011496d97",
+      "luna": {
+        "file": "20260924_200714_23_CDS14225-2db2a438d3d958e9.jpg",
+        "action": "celebration",
+        "primary_player": null,
+        "involved_players": [],
+        "observed_players": [
+          10
+        ],
+        "ball_in_frame": false,
+        "confidence_action": 0.9,
+        "confidence_primary_player": null
+      },
+      "luna_source": "labels-ehs-marysville-pilchuk-2026-09-24.json"
+    },
+    {
+      "id": "vb-066",
+      "raw_path": "/Volumes/photo-archive/2026/09/20260922-ehs-volleyball/20260922_204640_84_CDS12040.CR3",
+      "preview_path": "previews/vb-066-20260922_204640_84_CDS12040.jpg",
+      "preview_sha256": "d2e187cd5cbb9f6ae5319e7479453e0cf1719358a5dedcb6718f576465ae2c72",
+      "luna": {
+        "file": "20260922_204640_84_CDS12040-39992fe861771c3d.jpg",
+        "action": "reset",
+        "primary_player": 12,
+        "involved_players": [
+          8
+        ],
+        "observed_players": [
+          8,
+          12
+        ],
+        "ball_in_frame": false,
+        "confidence_action": 0.85,
+        "confidence_primary_player": 0.98
+      },
+      "luna_source": "labels-ehs-stanwood-2026-09-22.json"
+    },
+    {
+      "id": "vb-067",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261013-ehs-volleyball/20261013_202106_95_CDS16524.CR3",
+      "preview_path": "previews/vb-067-20261013_202106_95_CDS16524.jpg",
+      "preview_sha256": "fb91ae7d157477139dfcc23758b4580b88c6486d937f782399dfe916837eae86",
+      "luna": {
+        "file": "20261013_202106_95_CDS16524-3adfbb156bdeed04.jpg",
+        "action": "pass",
+        "primary_player": null,
+        "involved_players": [
+          1
+        ],
+        "observed_players": [
+          1,
+          9,
+          10
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.75,
+        "confidence_primary_player": null
+      },
+      "luna_source": "labels-ehs-snohomish-2026-10-13.json"
+    },
+    {
+      "id": "vb-068",
+      "raw_path": "/Volumes/photo-archive/2026/09/20260924-ehs-volleyball/20260924_200030_00_CDS13885.CR3",
+      "preview_path": "previews/vb-068-20260924_200030_00_CDS13885.jpg",
+      "preview_sha256": "ed04090c7e64a18ce926e5e71a7bec86fa512151473a9515d6a13309820d42de",
+      "luna": {
+        "file": "20260924_200030_00_CDS13885-9137c92a71386b3a.jpg",
+        "action": "reset",
+        "primary_player": 8,
+        "involved_players": [
+          2
+        ],
+        "observed_players": [
+          2,
+          5,
+          8
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.65,
+        "confidence_primary_player": 0.95
+      },
+      "luna_source": "labels-ehs-marysville-pilchuk-2026-09-24.json"
+    },
+    {
+      "id": "vb-069",
+      "raw_path": "/Volumes/photo-archive/2026/11/20261104-evcc-volleyball/20261104_212407_22_CDS10831.CR3",
+      "preview_path": "previews/vb-069-20261104_212407_22_CDS10831.jpg",
+      "preview_sha256": "c359b9eb973eabad31d1bcc754c2761f8d278c22f80b00337e71c7a8605b2947",
+      "luna": {
+        "file": "20261104_212407_22_CDS10831-067bfa194d486c1e.jpg",
+        "action": "tip",
+        "primary_player": null,
+        "involved_players": [
+          10
+        ],
+        "observed_players": [
+          10
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.78,
+        "confidence_primary_player": null
+      },
+      "luna_source": "labels-evcc-edmonds-2026-11-04.json"
+    },
+    {
+      "id": "vb-070",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261013-ehs-volleyball/20261013_195139_74_CDS16060.CR3",
+      "preview_path": "previews/vb-070-20261013_195139_74_CDS16060.jpg",
+      "preview_sha256": "05690eafdac9e4562df0039d867a8fbf9e3b12902f84ed918db060d8f8284032",
+      "luna": {
+        "file": "20261013_195139_74_CDS16060-85885daff77ae4b1.jpg",
+        "action": "pass",
+        "primary_player": 10,
+        "involved_players": [
+          2
+        ],
+        "observed_players": [
+          2,
+          7,
+          10,
+          12,
+          14
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.95,
+        "confidence_primary_player": 1.0
+      },
+      "luna_source": "labels-ehs-snohomish-2026-10-13.json"
+    },
+    {
+      "id": "vb-071",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261019-ehs-volleyball/20261019_194604_55_CDS15230.CR3",
+      "preview_path": "previews/vb-071-20261019_194604_55_CDS15230.jpg",
+      "preview_sha256": "ece5f60482c61b471fd93589f135eeaa62a219fde6a75cdc72965c1a5f659eca",
+      "luna": {
+        "file": "20261019_194604_55_CDS15230-60889ab3072a0d54.jpg",
+        "action": "serve",
+        "primary_player": null,
+        "involved_players": [],
+        "observed_players": [],
+        "ball_in_frame": true,
+        "confidence_action": 0.9,
+        "confidence_primary_player": null
+      },
+      "luna_source": "labels-ehs-at-marysville-pilchuk-2026-10-19.json"
+    },
+    {
+      "id": "vb-072",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261013-ehs-volleyball/20261013_194355_62_CDS15868.CR3",
+      "preview_path": "previews/vb-072-20261013_194355_62_CDS15868.jpg",
+      "preview_sha256": "4215d922b9d3c3db5bf63d24942fdbfe7fde73996928e1a02d87d9eca916db21",
+      "luna": {
+        "file": "20261013_194355_62_CDS15868-72436e733e67a4fb.jpg",
+        "action": "block",
+        "primary_player": null,
+        "involved_players": [],
+        "observed_players": [
+          2
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.85,
+        "confidence_primary_player": null
+      },
+      "luna_source": "labels-ehs-snohomish-2026-10-13.json"
+    },
+    {
+      "id": "vb-073",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261014-evcc-volleyball/20261014_191911_25_CDS16870.CR3",
+      "preview_path": "previews/vb-073-20261014_191911_25_CDS16870.jpg",
+      "preview_sha256": "11c50d3652b6c02094205967d25f9d00157f7f8989533e1d8911534c09816735",
+      "luna": {
+        "file": "20261014_191911_25_CDS16870-787ca62966be1cdd.jpg",
+        "action": "set",
+        "primary_player": 1,
+        "involved_players": [],
+        "observed_players": [
+          1
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.9,
+        "confidence_primary_player": 0.65
+      },
+      "luna_source": "labels-evcc-olympic-2026-10-14.json"
+    },
+    {
+      "id": "vb-074",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261014-evcc-volleyball/20261014_211052_04_CDS19343.CR3",
+      "preview_path": "previews/vb-074-20261014_211052_04_CDS19343.jpg",
+      "preview_sha256": "06d849126c9ee4a99d3b0f5fb8b16c9cb577c29c341f3eeab4d91c5679e6857f",
+      "luna": {
+        "file": "20261014_211052_04_CDS19343-7567c102a0c95fec.jpg",
+        "action": "pass",
+        "primary_player": null,
+        "involved_players": [
+          4
+        ],
+        "observed_players": [
+          4
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.9,
+        "confidence_primary_player": null
+      },
+      "luna_source": "labels-evcc-olympic-2026-10-14.json"
+    },
+    {
+      "id": "vb-075",
+      "raw_path": "/Volumes/photo-archive/2026/09/20260924-ehs-volleyball/20260924_191837_37_CDS12681.CR3",
+      "preview_path": "previews/vb-075-20260924_191837_37_CDS12681.jpg",
+      "preview_sha256": "ba0e4057f481d10453d0962750d9aef29c680cc44808cc46cc996049d530a892",
+      "luna": {
+        "file": "20260924_191837_37_CDS12681-68c07bb14e6ca3a3.jpg",
+        "action": "pass",
+        "primary_player": 2,
+        "involved_players": [],
+        "observed_players": [
+          2,
+          6
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.6,
+        "confidence_primary_player": 0.9
+      },
+      "luna_source": "labels-ehs-marysville-pilchuk-2026-09-24.json"
+    },
+    {
+      "id": "vb-076",
+      "raw_path": "/Volumes/photo-archive/2026/09/20260922-ehs-volleyball/20260922_204751_42_CDS12076.CR3",
+      "preview_path": "previews/vb-076-20260922_204751_42_CDS12076.jpg",
+      "preview_sha256": "7ca1e2ae1539acc5b36b3e40084f745ac211b176f997c0bf99341943ce73710f",
+      "luna": {
+        "file": "20260922_204751_42_CDS12076-64b96c803a4a9cc6.jpg",
+        "action": "block",
+        "primary_player": 8,
+        "involved_players": [],
+        "observed_players": [
+          8
+        ],
+        "ball_in_frame": false,
+        "confidence_action": 0.8,
+        "confidence_primary_player": 0.98
+      },
+      "luna_source": "labels-ehs-stanwood-2026-09-22.json"
+    },
+    {
+      "id": "vb-077",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261014-evcc-volleyball/20261014_200851_51_CDS17755.CR3",
+      "preview_path": "previews/vb-077-20261014_200851_51_CDS17755.jpg",
+      "preview_sha256": "cebf4b29d5dd492bb52822ebbe0a27f310f4423e180c11ed56df95ebbdf7f149",
+      "luna": {
+        "file": "20261014_200851_51_CDS17755-67d5b6b349d93522.jpg",
+        "action": "reset",
+        "primary_player": 6,
+        "involved_players": [],
+        "observed_players": [
+          6
+        ],
+        "ball_in_frame": false,
+        "confidence_action": 0.85,
+        "confidence_primary_player": 0.9
+      },
+      "luna_source": "labels-evcc-olympic-2026-10-14.json"
+    },
+    {
+      "id": "vb-078",
+      "raw_path": "/Volumes/photo-archive/2026/09/20260922-ehs-volleyball/20260922_201427_34_CDS11402.CR3",
+      "preview_path": "previews/vb-078-20260922_201427_34_CDS11402.jpg",
+      "preview_sha256": "c8a8599a0e0282f5b25b46d281d9a781048f2590de79e7d30bd07cde6b8e58cb",
+      "luna": {
+        "file": "20260922_201427_34_CDS11402-f8167dea1b24309d.jpg",
+        "action": "reset",
+        "primary_player": 4,
+        "involved_players": [],
+        "observed_players": [
+          2,
+          4
+        ],
+        "ball_in_frame": false,
+        "confidence_action": 0.85,
+        "confidence_primary_player": 0.98
+      },
+      "luna_source": "labels-ehs-stanwood-2026-09-22.json"
+    },
+    {
+      "id": "vb-079",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261019-ehs-volleyball/20261019_193830_80_CDS15035.CR3",
+      "preview_path": "previews/vb-079-20261019_193830_80_CDS15035.jpg",
+      "preview_sha256": "97f813e5b08434bbc9d2f6e21145b05174dea465d646709cb96a3bc7eb29d710",
+      "luna": {
+        "file": "20261019_193830_80_CDS15035-9a59eb28b7a4ebff.jpg",
+        "action": "pass",
+        "primary_player": null,
+        "involved_players": [],
+        "observed_players": [],
+        "ball_in_frame": true,
+        "confidence_action": 0.7,
+        "confidence_primary_player": null
+      },
+      "luna_source": "labels-ehs-at-marysville-pilchuk-2026-10-19.json"
+    },
+    {
+      "id": "vb-080",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261014-evcc-volleyball/20261014_195930_12_CDS17617.CR3",
+      "preview_path": "previews/vb-080-20261014_195930_12_CDS17617.jpg",
+      "preview_sha256": "df7f9a33ea7d0b15876e067ae7699d7153b76b98702b866c6574ad68a3999875",
+      "luna": {
+        "file": "20261014_195930_12_CDS17617-60d34a3d75dc3089.jpg",
+        "action": "tip",
+        "primary_player": null,
+        "involved_players": [],
+        "observed_players": [],
+        "ball_in_frame": true,
+        "confidence_action": 0.8,
+        "confidence_primary_player": null
+      },
+      "luna_source": "labels-evcc-olympic-2026-10-14.json"
+    },
+    {
+      "id": "vb-081",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261019-ehs-volleyball/20261019_200218_92_CDS15701.CR3",
+      "preview_path": "previews/vb-081-20261019_200218_92_CDS15701.jpg",
+      "preview_sha256": "ca780ae4376cf01c0d065ea06c387c0c8ac6c3a4168604f78b8a63a5064bdb08",
+      "luna": {
+        "file": "20261019_200218_92_CDS15701-e9d3873dd866d6bb.jpg",
+        "action": "attack",
+        "primary_player": 12,
+        "involved_players": [],
+        "observed_players": [
+          12
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.9,
+        "confidence_primary_player": 0.95
+      },
+      "luna_source": "labels-ehs-at-marysville-pilchuk-2026-10-19.json"
+    },
+    {
+      "id": "vb-082",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261013-ehs-volleyball/20261013_195621_73_CDS16220.CR3",
+      "preview_path": "previews/vb-082-20261013_195621_73_CDS16220.jpg",
+      "preview_sha256": "cb3d9d87b00fd1ca26f79738feef669b28ca1e4a23028b33582ae2c93fa92d3d",
+      "luna": {
+        "file": "20261013_195621_73_CDS16220-3ced01d523f9092b.jpg",
+        "action": "set",
+        "primary_player": 4,
+        "involved_players": [],
+        "observed_players": [
+          4,
+          13
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.95,
+        "confidence_primary_player": 1.0
+      },
+      "luna_source": "labels-ehs-snohomish-2026-10-13.json"
+    },
+    {
+      "id": "vb-083",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261021-ehs-volleyball/20261021_191811_86_CDS16292.CR3",
+      "preview_path": "previews/vb-083-20261021_191811_86_CDS16292.jpg",
+      "preview_sha256": "ef5ae97e0b772e45ddc562d8291cd3fd6a1d32ba0532d7b34f9043fd08fa9704",
+      "luna": {
+        "file": "20261021_191811_86_CDS16292-79ad905711a581a4.jpg",
+        "action": "set",
+        "primary_player": 7,
+        "involved_players": [],
+        "observed_players": [
+          7
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.75,
+        "confidence_primary_player": 0.95
+      },
+      "luna_source": "labels-ehs-marysville-getchell-2026-10-21.json"
+    },
+    {
+      "id": "vb-084",
+      "raw_path": "/Volumes/photo-archive/2026/09/20260924-ehs-volleyball/20260924_195416_74_CDS13602.CR3",
+      "preview_path": "previews/vb-084-20260924_195416_74_CDS13602.jpg",
+      "preview_sha256": "02c17bbfa487f84437019091ffda9a36a405632ce025f3daeabd6979e273a4c6",
+      "luna": {
+        "file": "20260924_195416_74_CDS13602-8e8e51d57c5ba306.jpg",
+        "action": "dig",
+        "primary_player": 4,
+        "involved_players": [],
+        "observed_players": [
+          4
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.9,
+        "confidence_primary_player": 0.85
+      },
+      "luna_source": "labels-ehs-marysville-pilchuk-2026-09-24.json"
+    },
+    {
+      "id": "vb-085",
+      "raw_path": "/Volumes/photo-archive/2026/09/20260922-ehs-volleyball/20260922_192627_58_CDS10358.CR3",
+      "preview_path": "previews/vb-085-20260922_192627_58_CDS10358.jpg",
+      "preview_sha256": "33f657011678361b670e54a306d900b8d583886b747418d35a8290ebd21de113",
+      "luna": {
+        "file": "20260922_192627_58_CDS10358-d3614f58f8ab178a.jpg",
+        "action": "tip",
+        "primary_player": null,
+        "involved_players": [],
+        "observed_players": [],
+        "ball_in_frame": true,
+        "confidence_action": 0.55,
+        "confidence_primary_player": null
+      },
+      "luna_source": "labels-ehs-stanwood-2026-09-22.json"
+    },
+    {
+      "id": "vb-086",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261013-ehs-volleyball/20261013_202420_10_CDS16606.CR3",
+      "preview_path": "previews/vb-086-20261013_202420_10_CDS16606.jpg",
+      "preview_sha256": "785c2c898e8ec140d29cc5cec9b6c330be80226d246af12081c9747c2207ad5d",
+      "luna": {
+        "file": "20261013_202420_10_CDS16606-d2bc9d37afb5570f.jpg",
+        "action": "serve",
+        "primary_player": null,
+        "involved_players": [],
+        "observed_players": [],
+        "ball_in_frame": true,
+        "confidence_action": 0.9,
+        "confidence_primary_player": null
+      },
+      "luna_source": "labels-ehs-snohomish-2026-10-13.json"
+    },
+    {
+      "id": "vb-087",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261013-ehs-volleyball/20261013_195511_02_CDS16159.CR3",
+      "preview_path": "previews/vb-087-20261013_195511_02_CDS16159.jpg",
+      "preview_sha256": "770a486b94bf9fda949af8c3a3eaf9607358d8b43c482ee413c4bf12f82dbdf6",
+      "luna": {
+        "file": "20261013_195511_02_CDS16159-4aee05938183018c.jpg",
+        "action": "attack",
+        "primary_player": null,
+        "involved_players": [],
+        "observed_players": [],
+        "ball_in_frame": true,
+        "confidence_action": 0.65,
+        "confidence_primary_player": null
+      },
+      "luna_source": "labels-ehs-snohomish-2026-10-13.json"
+    },
+    {
+      "id": "vb-088",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261019-ehs-volleyball/20261019_191110_67_CDS14100.CR3",
+      "preview_path": "previews/vb-088-20261019_191110_67_CDS14100.jpg",
+      "preview_sha256": "7dbdba1652428ce7901839f4962508b0f880359dcf6d59ba442835c74455c1f7",
+      "luna": {
+        "file": "20261019_191110_67_CDS14100-f1ed5cbdf7351f76.jpg",
+        "action": "reset",
+        "primary_player": 6,
+        "involved_players": [],
+        "observed_players": [
+          1,
+          6,
+          9,
+          11,
+          12
+        ],
+        "ball_in_frame": false,
+        "confidence_action": 0.8,
+        "confidence_primary_player": 0.6
+      },
+      "luna_source": "labels-ehs-at-marysville-pilchuk-2026-10-19.json"
+    },
+    {
+      "id": "vb-089",
+      "raw_path": "/Volumes/photo-archive/2026/11/20261104-evcc-volleyball/20261104_211509_52_CDS10468.CR3",
+      "preview_path": "previews/vb-089-20261104_211509_52_CDS10468.jpg",
+      "preview_sha256": "85cff066011c15213b3fee3f40ed93c624627f9f35b72add844a571768ab47a5",
+      "luna": {
+        "file": "20261104_211509_52_CDS10468-8b4fdb95aade2c52.jpg",
+        "action": "serve",
+        "primary_player": 4,
+        "involved_players": [],
+        "observed_players": [
+          4
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.8,
+        "confidence_primary_player": 0.95
+      },
+      "luna_source": "labels-evcc-edmonds-2026-11-04.json"
+    },
+    {
+      "id": "vb-090",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261019-ehs-volleyball/20261019_194317_68_CDS15184.CR3",
+      "preview_path": "previews/vb-090-20261019_194317_68_CDS15184.jpg",
+      "preview_sha256": "da4ce654503872d3bb0e3cd67ac25db6e300d28cc108cfc91c1e70c4123244c8",
+      "luna": {
+        "file": "20261019_194317_68_CDS15184-fa499901d5440696.jpg",
+        "action": "set",
+        "primary_player": 1,
+        "involved_players": [],
+        "observed_players": [
+          1
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.9,
+        "confidence_primary_player": 0.95
+      },
+      "luna_source": "labels-ehs-at-marysville-pilchuk-2026-10-19.json"
+    },
+    {
+      "id": "vb-091",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261013-ehs-volleyball/20261013_202046_38_CDS16500.CR3",
+      "preview_path": "previews/vb-091-20261013_202046_38_CDS16500.jpg",
+      "preview_sha256": "038770a18f7b367083f8e78098f1805fe8d37f713cba76b239e0b721215ee532",
+      "luna": {
+        "file": "20261013_202046_38_CDS16500-8e1cca381c68d434.jpg",
+        "action": "reset",
+        "primary_player": 8,
+        "involved_players": [
+          3
+        ],
+        "observed_players": [
+          3,
+          7,
+          8,
+          9,
+          14
+        ],
+        "ball_in_frame": false,
+        "confidence_action": 0.85,
+        "confidence_primary_player": 0.8
+      },
+      "luna_source": "labels-ehs-snohomish-2026-10-13.json"
+    },
+    {
+      "id": "vb-092",
+      "raw_path": "/Volumes/photo-archive/2026/09/20260922-ehs-volleyball/20260922_192726_29_CDS10375.CR3",
+      "preview_path": "previews/vb-092-20260922_192726_29_CDS10375.jpg",
+      "preview_sha256": "6f8b3ea8e7d28bc094f2bc045ce67cea02ce1d25dd37ac4db5f152ecc6117798",
+      "luna": {
+        "file": "20260922_192726_29_CDS10375-46c6efc2b5f5fa44.jpg",
+        "action": "set",
+        "primary_player": 4,
+        "involved_players": [],
+        "observed_players": [
+          4
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.9,
+        "confidence_primary_player": 0.9
+      },
+      "luna_source": "labels-ehs-stanwood-2026-09-22.json"
+    },
+    {
+      "id": "vb-093",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261014-evcc-volleyball/20261014_201116_52_CDS17832.CR3",
+      "preview_path": "previews/vb-093-20261014_201116_52_CDS17832.jpg",
+      "preview_sha256": "d66b9f051ac1607ed001405fbbe9a205aaea15f5821d2ed2007a4ea2c7cf9488",
+      "luna": {
+        "file": "20261014_201116_52_CDS17832-af55cc1b0e1bb9d1.jpg",
+        "action": "block",
+        "primary_player": 10,
+        "involved_players": [
+          8,
+          14
+        ],
+        "observed_players": [
+          8,
+          10,
+          14
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.85,
+        "confidence_primary_player": 0.95
+      },
+      "luna_source": "labels-evcc-olympic-2026-10-14.json"
+    },
+    {
+      "id": "vb-094",
+      "raw_path": "/Volumes/photo-archive/2026/11/20261104-evcc-volleyball/20261104_212847_13_CDS11154.CR3",
+      "preview_path": "previews/vb-094-20261104_212847_13_CDS11154.jpg",
+      "preview_sha256": "536f68f7cb7cd33d750ead30726a59729c997cea25b704df915600a3d0bfb418",
+      "luna": {
+        "file": "20261104_212847_13_CDS11154-758dc743d70f87e5.jpg",
+        "action": "block",
+        "primary_player": 9,
+        "involved_players": [
+          20
+        ],
+        "observed_players": [
+          8,
+          9,
+          20
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.95,
+        "confidence_primary_player": 0.95
+      },
+      "luna_source": "labels-evcc-edmonds-2026-11-04.json"
+    },
+    {
+      "id": "vb-095",
+      "raw_path": "/Volumes/photo-archive/2026/09/20260924-ehs-volleyball/20260924_200350_62_CDS14038.CR3",
+      "preview_path": "previews/vb-095-20260924_200350_62_CDS14038.jpg",
+      "preview_sha256": "3b079ea52aa829ad16807965c51e6c823a5433a00293d614f6bf04b8ef9b7b7b",
+      "luna": {
+        "file": "20260924_200350_62_CDS14038-c34a87e80fbfd641.jpg",
+        "action": "set",
+        "primary_player": 7,
+        "involved_players": [],
+        "observed_players": [
+          2,
+          7,
+          12
+        ],
+        "ball_in_frame": false,
+        "confidence_action": 0.65,
+        "confidence_primary_player": 0.95
+      },
+      "luna_source": "labels-ehs-marysville-pilchuk-2026-09-24.json"
+    },
+    {
+      "id": "vb-096",
+      "raw_path": "/Volumes/photo-archive/2026/11/20261104-evcc-volleyball/20261104_212914_00_CDS11178.CR3",
+      "preview_path": "previews/vb-096-20261104_212914_00_CDS11178.jpg",
+      "preview_sha256": "27cbaf434d757582134699f9cc95a1fc29c46f9ae542ba730457fdc12de8dcc3",
+      "luna": {
+        "file": "20261104_212914_00_CDS11178-dfa180b3a3fa24f3.jpg",
+        "action": "attack",
+        "primary_player": null,
+        "involved_players": [],
+        "observed_players": [
+          8
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.95,
+        "confidence_primary_player": null
+      },
+      "luna_source": "labels-evcc-edmonds-2026-11-04.json"
+    },
+    {
+      "id": "vb-097",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261019-ehs-volleyball/20261019_191117_08_CDS14118.CR3",
+      "preview_path": "previews/vb-097-20261019_191117_08_CDS14118.jpg",
+      "preview_sha256": "66875119a3e46483f349d038775cd67636c0453787c725889ce601ee6ee28fff",
+      "luna": {
+        "file": "20261019_191117_08_CDS14118-26aef81cc42ddfc6.jpg",
+        "action": "tip",
+        "primary_player": null,
+        "involved_players": [
+          6
+        ],
+        "observed_players": [
+          6
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.65,
+        "confidence_primary_player": null
+      },
+      "luna_source": "labels-ehs-at-marysville-pilchuk-2026-10-19.json"
+    },
+    {
+      "id": "vb-098",
+      "raw_path": "/Volumes/photo-archive/2026/09/20260922-ehs-volleyball/20260922_194905_09_CDS10857.CR3",
+      "preview_path": "previews/vb-098-20260922_194905_09_CDS10857.jpg",
+      "preview_sha256": "6cc46d1462ced1bd4f7e877c0e567855a97a25669ae1c118b1ab6cbdc5ba38a7",
+      "luna": {
+        "file": "20260922_194905_09_CDS10857-b9e67c73c56f1cae.jpg",
+        "action": "pass",
+        "primary_player": 2,
+        "involved_players": [],
+        "observed_players": [
+          2,
+          6,
+          8
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.95,
+        "confidence_primary_player": 0.85
+      },
+      "luna_source": "labels-ehs-stanwood-2026-09-22.json"
+    },
+    {
+      "id": "vb-099",
+      "raw_path": "/Volumes/photo-archive/2026/11/20261104-evcc-volleyball/20261104_205223_00_CDS19596.CR3",
+      "preview_path": "previews/vb-099-20261104_205223_00_CDS19596.jpg",
+      "preview_sha256": "64b0e307d9683ae6ce4b95dfac13070a0a86704949d9eed5ca3c469215ac8e34",
+      "luna": {
+        "file": "20261104_205223_00_CDS19596-a7b0ca93027a367e.jpg",
+        "action": "serve",
+        "primary_player": null,
+        "involved_players": [],
+        "observed_players": [
+          13,
+          20
+        ],
+        "ball_in_frame": true,
+        "confidence_action": 0.95,
+        "confidence_primary_player": null
+      },
+      "luna_source": "labels-evcc-edmonds-2026-11-04.json"
+    },
+    {
+      "id": "vb-100",
+      "raw_path": "/Volumes/photo-archive/2026/10/20261013-ehs-volleyball/20261013_195742_87_CDS16253.CR3",
+      "preview_path": "previews/vb-100-20261013_195742_87_CDS16253.jpg",
+      "preview_sha256": "50c3ba67204af99cd2d54c9ca18fd6f0bd27e1ff57d5b2dc58c597798efd3b49",
+      "luna": {
+        "file": "20261013_195742_87_CDS16253-296dd86740cdabc4.jpg",
+        "action": "serve",
+        "primary_player": null,
+        "involved_players": [],
+        "observed_players": [],
+        "ball_in_frame": true,
+        "confidence_action": 0.9,
+        "confidence_primary_player": null
+      },
+      "luna_source": "labels-ehs-snohomish-2026-10-13.json"
+    }
+  ]
+}
