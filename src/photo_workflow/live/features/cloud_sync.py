@@ -184,6 +184,18 @@ class CloudSync(StageImplementation):
         uploaded, removed = self._sync_file(client, config.bucket, path.stem, path, existing)
         return f"uploaded {uploaded} files, removed {removed} outdated"
 
+    def clear_bucket(self, settings: LiveSettings) -> None:
+        """Delete every object in the configured bucket, including non-photo objects."""
+        config = R2Config.from_settings(settings)
+        client = self._client(config)
+        paginator = client.get_paginator("list_objects_v2")
+        keys = {
+            item["Key"]
+            for page in paginator.paginate(Bucket=config.bucket)
+            for item in page.get("Contents", [])
+        }
+        self._delete(client, config.bucket, keys)
+
     def _sync_file(
         self, client: Any, bucket: str, stem: str, source: Path, existing: set[str]  # noqa: ANN401
     ) -> tuple[int, int]:

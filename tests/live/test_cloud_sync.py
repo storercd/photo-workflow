@@ -13,6 +13,7 @@ from photo_workflow.live.api import PermanentStageError, StageJob, StageRegistry
 from photo_workflow.live.bypass import BypassLedger, BypassRouter
 from photo_workflow.live.features import cloud_sync
 from photo_workflow.live.layout import LiveLayout
+from photo_workflow.live.pipeline import LivePipeline
 from photo_workflow.live.settings import LiveSettings, validate_live_settings
 from photo_workflow.live.stages import StageId, StageStatus
 
@@ -41,6 +42,7 @@ class FakeR2:
         self.objects: dict[str, dict[str, Any]] = {}
         self.put_calls: list[str] = []
         self.fail_puts = 0
+        self.delete_calls: list[list[str]] = []
 
     def put_object(self, **kwargs: Any) -> None:
         """
@@ -62,6 +64,7 @@ class FakeR2:
         Returns:
             An empty response.
         """
+        self.delete_calls.append([item["Key"] for item in Delete["Objects"]])
         for item in Delete["Objects"]:
             self.objects.pop(item["Key"], None)
         return {}
@@ -76,15 +79,17 @@ class FakeR2:
         assert name == "list_objects_v2"
         return self
 
-    def paginate(self, *, Bucket: str, Prefix: str) -> list[dict[str, Any]]:  # noqa: N803
+    def paginate(self, *, Bucket: str, Prefix: str = "") -> list[dict[str, Any]]:  # noqa: N803
         """
         List matching keys as a single page.
 
         Returns:
-            One response page.
+            Pages of matching objects.
         """
+        keys = [key for key in sorted(self.objects) if key.startswith(Prefix)]
         return [
-            {"Contents": [{"Key": key} for key in sorted(self.objects) if key.startswith(Prefix)]}
+            {"Contents": [{"Key": key} for key in keys[start : start + 250]]}
+            for start in range(0, len(keys), 250)
         ]
 
 
@@ -249,6 +254,44 @@ def test_incomplete_settings_halt_immediately(stage: cloud_sync.CloudSync, photo
 
     with pytest.raises(PermanentStageError):
         stage.process(job)
+
+
+def test_clear_bucket_deletes_all_keys_in_batches(stage: cloud_sync.CloudSync, r2: FakeR2) -> None:
+    """Clean removes every key, not only photos, and respects the delete batch size."""
+    r2.objects = {f"other/{number}": {} for number in range(1001)}
+    r2.objects["photos/full/image.jpg"] = {}
+
+    stage.clear_bucket(SETTINGS)
+
+    assert not r2.objects
+    assert [len(batch) for batch in r2.delete_calls] == [1000, 2]
+
+
+def test_clear_bucket_reports_deletion_errors(
+    stage: cloud_sync.CloudSync, r2: FakeR2, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An object deletion failure is not reported as a successful clean."""
+    r2.objects["other/file"] = {}
+    monkeypatch.setattr(r2, "delete_objects", lambda **kwargs: {"Errors": [{"Key": "other/file"}]})
+
+    with pytest.raises(RuntimeError, match="could not delete"):
+        stage.clear_bucket(SETTINGS)
+
+
+def test_pipeline_clean_deletes_bucket_and_live_folder(
+    photo: Path, stage: cloud_sync.CloudSync, r2: FakeR2
+) -> None:
+    """The actual Live Clean path clears the whole bucket before deleting local files."""
+    registry = StageRegistry()
+    registry.register(StageId.CLOUD_SYNC, stage)
+    r2.objects = {"photos/full/image.jpg": {}, "unrelated/file.txt": {}}
+    pipeline = LivePipeline(LiveLayout(photo.parents[4]), SETTINGS, registry)
+
+    pipeline.clean()
+
+    assert not r2.objects
+    assert not photo.exists()
+    pipeline.shutdown()
 
 
 def test_requires_an_export_source(stage: cloud_sync.CloudSync, photo: Path) -> None:
