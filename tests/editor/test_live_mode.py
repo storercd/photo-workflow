@@ -127,6 +127,25 @@ def test_clean_wipes_live_folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     window.close()
 
 
+def test_clean_confirmation_warns_about_the_entire_bucket(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Clean explicitly warns that unrelated bucket objects will be deleted."""
+    window = make_window(tmp_path, monkeypatch)
+    messages: list[str] = []
+
+    def warning(parent: object, title: str, text: str, *args: object) -> QMessageBox.StandardButton:
+        messages.append(text)
+        return QMessageBox.StandardButton.Cancel
+
+    monkeypatch.setattr(QMessageBox, "warning", warning)
+    window.live_dock.panel._confirm_clean()
+
+    assert "every object" in messages[0]
+    assert "unrelated objects" in messages[0]
+    window.close()
+
+
 def test_status_panel_shows_stage_info_only_when_given(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

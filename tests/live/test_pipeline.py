@@ -6,6 +6,7 @@ from collections.abc import Callable
 from concurrent.futures import Executor, Future
 from dataclasses import replace
 from pathlib import Path
+from threading import Event, Thread
 
 import pytest
 
@@ -419,6 +420,113 @@ def test_clean_wipes_live_folder_including_input(tmp_path: Path) -> None:
     assert pipeline.photos() == []
     assert tmp_path.is_dir()
     assert list(tmp_path.iterdir()) == []
+
+
+class BucketCleaner(StageImplementation):
+    """Fake Cloud Sync cleaner that can block or fail."""
+
+    def __init__(self) -> None:
+        """Record clean attempts."""
+        self.called = Event()
+        self.error: Exception | None = None
+
+    def clear_bucket(self, settings: LiveSettings) -> None:
+        """Record the attempt and raise a configured error."""
+        self.called.set()
+        if self.error:
+            raise self.error
+
+
+def test_clean_empties_configured_bucket_even_when_cloud_sync_is_disabled(tmp_path: Path) -> None:
+    """A disabled Cloud Sync stage does not exempt its configured bucket from Clean."""
+    photo = make_photo(tmp_path)
+    cleaner = BucketCleaner()
+    registry = StageRegistry()
+    registry.register(StageId.CLOUD_SYNC, cleaner)
+    pipeline, _, _ = make_pipeline(tmp_path, registry)
+    pipeline.settings = replace(pipeline.settings, r2_bucket="bucket")
+
+    pipeline.clean()
+
+    assert cleaner.called.is_set()
+    assert not photo.exists()
+
+
+def test_cloud_clean_failure_preserves_local_files_and_unpauses(tmp_path: Path) -> None:
+    """A failed remote clean does not discard the local originals."""
+    photo = make_photo(tmp_path)
+    cleaner = BucketCleaner()
+    cleaner.error = RuntimeError("bucket unavailable")
+    registry = StageRegistry()
+    registry.register(StageId.CLOUD_SYNC, cleaner)
+    pipeline, _, _ = make_pipeline(tmp_path, registry)
+    pipeline.settings = replace(pipeline.settings, r2_bucket="bucket")
+
+    with pytest.raises(RuntimeError, match="bucket unavailable"):
+        pipeline.clean()
+
+    assert photo.exists()
+    assert not pipeline._paused
+
+
+def test_clean_fails_if_configured_cloud_sync_is_unavailable(tmp_path: Path) -> None:
+    """A missing Cloud Sync implementation must not silently skip a configured bucket."""
+    photo = make_photo(tmp_path)
+    pipeline, _, _ = make_pipeline(tmp_path)
+    pipeline.settings = replace(pipeline.settings, r2_bucket="bucket")
+
+    with pytest.raises(PermanentStageError, match="Cloud Sync is unavailable"):
+        pipeline.clean()
+
+    assert photo.exists()
+    assert not pipeline._paused
+
+
+def test_clean_drain_timeout_leaves_data_intact(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Do not delete anything while an in-flight job could still write to it."""
+    photo = make_photo(tmp_path)
+    cleaner = BucketCleaner()
+    registry = StageRegistry()
+    registry.register(StageId.CLOUD_SYNC, cleaner)
+    pipeline, _, _ = make_pipeline(tmp_path, registry)
+    pipeline.settings = replace(pipeline.settings, r2_bucket="bucket")
+    pipeline._state.running[StageId.CLOUD_SYNC] = 1
+    monkeypatch.setattr("photo_workflow.live.pipeline.CLEAN_DRAIN_TIMEOUT_SECONDS", 0)
+
+    with pytest.raises(TimeoutError, match="nothing was cleaned"):
+        pipeline.clean()
+
+    assert photo.exists()
+    assert not cleaner.called.is_set()
+    assert not pipeline._paused
+
+
+def test_clean_waits_for_bypass_upload_before_clearing_bucket(tmp_path: Path) -> None:
+    """An in-flight bypass upload cannot repopulate the bucket after Clean."""
+    cleaner = BucketCleaner()
+    registry = StageRegistry()
+    registry.register(StageId.CLOUD_SYNC, cleaner)
+    pipeline, _, _ = make_pipeline(tmp_path, registry)
+    pipeline.settings = replace(pipeline.settings, r2_bucket="bucket")
+    uploading = tmp_path / "upload.jpg"
+    pipeline._bypass_sending.add(uploading)
+    worker = Thread(target=pipeline.clean)
+    worker.start()
+    try:
+        assert not cleaner.called.wait(0.1)
+        with pipeline._idle:
+            pipeline._bypass_sending.remove(uploading)
+            pipeline._idle.notify_all()
+        worker.join(timeout=5)
+        assert not worker.is_alive()
+        assert cleaner.called.is_set()
+    finally:
+        with pipeline._idle:
+            pipeline._bypass_sending.discard(uploading)
+            pipeline._idle.notify_all()
+        worker.join(timeout=5)
 
 
 def test_arrival_is_renamed_before_entering_pipeline(

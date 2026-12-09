@@ -251,7 +251,7 @@ class LivePipeline:
     def ingest(self, path: Path) -> None:
         """Rename a completed upload on a background thread, then start its pipeline."""
         with self._lock:
-            if path in self._state.ingesting or self._closed:
+            if path in self._state.ingesting or self._closed or self._paused:
                 return
             self._state.ingesting.add(path)
         self._executor.submit(self._ingest_one, path)
@@ -286,11 +286,11 @@ class LivePipeline:
 
     def _poll_bypass(self) -> None:
         """Stage starred photos in `bypass-input` and send finished `bypass-output` files."""
-        if self._closed:
-            return
-        self._bypass.stage_inputs(self.photos(), self.settings.bypass_min_rating)
-        ready = self._bypass.ready_outputs()
         with self._lock:
+            if self._closed or self._paused:
+                return
+            self._bypass.stage_inputs(self.photos(), self.settings.bypass_min_rating)
+            ready = self._bypass.ready_outputs()
             withdrawn = set(self._bypass.withdrawn()) - {path.stem for path in self._bypass_sending}
             for photo in self._state.images:
                 if photo.stem in withdrawn:
@@ -330,8 +330,9 @@ class LivePipeline:
             if photo is not None:
                 self.invalidate(StageId.CLOUD_SYNC, photo, include_self=True)
         finally:
-            with self._lock:
+            with self._idle:
                 self._bypass_sending.discard(path)
+                self._idle.notify_all()
             self._emit()
 
     def _ingest_one(self, path: Path) -> None:
@@ -341,13 +342,14 @@ class LivePipeline:
             LOGGER.exception("could not rename arrival %s", path)
             self.halt(StageId.FTP, f"Could not rename {path.name}: {error}")
             target = None
-        with self._lock:
+        with self._idle:
             self._state.ingesting.discard(path)
             if target is not None and not self._paused:
                 if target in self._state.images:
                     self._invalidate(target, StageId.FTP, include_self=False)
                 else:
                     self._register(target)
+            self._idle.notify_all()
         self.pump()
 
     # ----- settings and toggles -----------------------------------------------------
@@ -828,25 +830,47 @@ class LivePipeline:
 
     def clean(self) -> None:
         """
-        Wipe the whole Live folder, including the input originals.
+        Empty the configured R2 bucket, then wipe the Live folder including originals.
 
-        Waits for running jobs to finish first so nothing recreates deleted folders,
-        so call it off the UI thread.
+        Wait for running work before deleting anything. Call this off the UI thread.
+
+        Raises:
+            TimeoutError: If running work does not drain in time.
         """
-        with self._idle:
-            self._paused = True
-            self._idle.wait_for(
-                lambda: not any(self._state.running.values()), CLEAN_DRAIN_TIMEOUT_SECONDS
-            )
-            self._state = _State(running=dict.fromkeys(STAGE_ORDER, 0))
-            self._saved_state = {}
-            self._written_state = ""
-            self.layout.clean()
-            self._bypass = BypassRouter(self.layout)
-            self._bypass_failed.clear()
-            self._paused = False
+        try:
+            with self._idle:
+                self._paused = True
+                drained = self._idle.wait_for(
+                    lambda: (
+                        not any(self._state.running.values())
+                        and not self._bypass_sending
+                        and not self._state.ingesting
+                    ),
+                    CLEAN_DRAIN_TIMEOUT_SECONDS,
+                )
+                if not drained:
+                    raise TimeoutError("Live work did not finish; nothing was cleaned")
+                settings = self.settings
+                if settings.is_enabled(StageId.CLOUD_SYNC) or any(
+                    (
+                        settings.r2_account_id,
+                        settings.r2_access_key_id,
+                        settings.r2_secret_access_key,
+                        settings.r2_bucket,
+                    )
+                ):
+                    self._registry.get(StageId.CLOUD_SYNC).clear_bucket(settings)
+                self.layout.clean()
+                self._state = _State(running=dict.fromkeys(STAGE_ORDER, 0))
+                self._saved_state = {}
+                self._written_state = ""
+                self._bypass = BypassRouter(self.layout)
+                self._bypass_failed.clear()
+        finally:
+            with self._lock:
+                self._paused = False
+            self.pump()
         LOGGER.info("cleaned live folder %s", self.layout.root)
-        self.pump()
 
     def has_running_work(self) -> bool:
         """Return whether any stage job or bypass upload is still running."""

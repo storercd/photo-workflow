@@ -169,6 +169,15 @@ class StageImplementation:
         """
         raise PermanentStageError("this stage cannot send files directly")
 
+    def clear_bucket(self, settings: LiveSettings) -> None:
+        """
+        Delete all objects from the configured cloud bucket.
+
+        Raises:
+            PermanentStageError: If the stage cannot clear a bucket.
+        """
+        raise PermanentStageError("Cloud Sync is unavailable; cannot clear the bucket")
+
     def start(self, host: StageHost) -> None:
         """Start the feature's service when it is switched on."""
 

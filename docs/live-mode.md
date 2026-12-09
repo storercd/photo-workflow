@@ -22,7 +22,10 @@ live/
 
 Renaming is the first thing that happens to a new file (`live/ingest.py` reuses
 `memory_card_copy.build_capture_dir/build_target_filename`); an existing target is
-overwritten. Clean wipes the whole Live folder, input included.
+overwritten. Clean empties the entire configured Cloudflare R2 bucket (including unrelated
+objects), even when Cloud Sync is switched off, then wipes the whole Live folder, input
+included. If no R2 settings are configured, it cleans only the Live folder. If bucket
+cleanup fails, the local folder is left intact; some bucket objects may already be deleted.
 
 ## Stages
 

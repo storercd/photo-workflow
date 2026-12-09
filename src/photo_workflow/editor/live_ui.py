@@ -53,7 +53,7 @@ ACTIVITY_EVENTS = frozenset({
 
 
 class _CleanTask(QRunnable):
-    """Wipe the Live folder off the UI thread."""
+    """Clean the Live folder and configured bucket off the UI thread."""
 
     def __init__(self, controller: LiveController) -> None:
         """Remember the controller to clean and report to."""
@@ -201,7 +201,7 @@ class LiveController(QObject):
         self.pipeline.shutdown()
 
     def clean(self) -> None:
-        """Wipe the Live folder in the background; `cleaned` fires when finished."""
+        """Clean Live in the background; `cleaned` fires when finished."""
         self._poll_timer.stop()
         self._pool.start(_CleanTask(self))
 
@@ -413,8 +413,9 @@ class LiveStatusPanel(QFrame):
     def _confirm_clean(self) -> None:
         answer = QMessageBox.warning(
             self,
-            "Clean Live folder",
-            "Delete everything in the Live folder, including the input photos?\n"
+            "Clean Live folder and cloud bucket",
+            "Delete everything in the Live folder, including the input photos, and every "
+            "object in the configured Cloudflare R2 bucket, including unrelated objects?\n"
             "This cannot be undone.",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,
             QMessageBox.StandardButton.Cancel,
