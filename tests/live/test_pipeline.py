@@ -10,6 +10,7 @@ from threading import Event, Thread
 
 import pytest
 
+from photo_workflow.editor.ball import BallType
 from photo_workflow.live.api import (
     PermanentStageError,
     StageImplementation,
@@ -239,6 +240,53 @@ def test_regenerating_a_stage_invalidates_and_reruns_downstream(tmp_path: Path) 
 
     assert (len(mask.calls), len(lighting.calls)) == (2, 2)
     assert lighting.calls[-1].source_stage is StageId.MASK
+
+
+def test_changing_ball_type_reruns_mask_and_downstream(tmp_path: Path) -> None:
+    """Profile changes replace cached detections and crops even when ratios are unchanged."""
+    make_photo(tmp_path)
+    mask, autocrop = Recorder(".mask"), Calls()
+    registry = StageRegistry()
+    registry.register(StageId.MASK, mask)
+    registry.register(StageId.AUTOCROP, autocrop)
+    pipeline, executor, _ = make_pipeline(tmp_path, registry, {StageId.MASK})
+    pipeline.scan()
+    executor.run_all()
+
+    pipeline.set_settings(replace(pipeline.settings, ball_type=BallType.BASKETBALL))
+    executor.run_all()
+
+    assert len(mask.calls) == len(autocrop.calls) == 2
+    assert mask.calls[-1].settings.ball_type == BallType.BASKETBALL
+    assert autocrop.calls[-1].settings.ball_type == BallType.BASKETBALL
+
+
+def test_restart_with_different_ball_type_recomputes_crop(tmp_path: Path) -> None:
+    """Persisted volleyball crops are not reused when launching in basketball mode."""
+    make_photo(tmp_path)
+    autocrop = Calls()
+    registry = StageRegistry()
+    registry.register(StageId.AUTOCROP, autocrop)
+    enabled = {StageId.DENOISE, StageId.MASK, StageId.LIGHTING, StageId.LIGHTING_FULL}
+    for stage in enabled:
+        registry.register(stage, Calls())
+    pipeline, executor, _ = make_pipeline(tmp_path, registry, enabled)
+    pipeline.scan()
+    executor.run_all()
+    completed = len(autocrop.calls)
+    assert completed > 0
+
+    same, same_executor, _ = make_pipeline(tmp_path, registry, enabled)
+    same.scan()
+    same_executor.run_all()
+    assert len(autocrop.calls) == completed
+
+    changed, changed_executor, _ = make_pipeline(tmp_path, registry, enabled)
+    changed.settings = replace(changed.settings, ball_type=BallType.BASKETBALL)
+    changed.scan()
+    changed_executor.run_all()
+    assert len(autocrop.calls) == completed + 1
+    assert autocrop.calls[-1].settings.ball_type == BallType.BASKETBALL
 
 
 def test_prioritized_photo_is_regenerated_first(tmp_path: Path) -> None:

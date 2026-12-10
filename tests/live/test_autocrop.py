@@ -162,7 +162,7 @@ def test_shared_detector_converts_normalized_boxes(monkeypatch: pytest.MonkeyPat
         subject=live_detection.BoundingBox(0.4, 0.3, 0.5, 0.7),
         ball=live_detection.BoundingBox(0.5, 0.65, 0.53, 0.7),
     )
-    monkeypatch.setattr(autocrop, "get_detection", lambda _: found)
+    monkeypatch.setattr(autocrop, "get_detection", lambda _, **kwargs: found)
     detector = autocrop.SharedDetector()
 
     with_ball = detector.detect(Path("x.cr3"), Path("x.cr3"), (WIDTH, HEIGHT), want_ball=True)
@@ -180,13 +180,13 @@ def test_shared_detector_finds_nothing_without_a_subject_or_backend(
 ) -> None:
     """No subject, or no detection backend, yields no detection (the stage then warns)."""
     detector = autocrop.SharedDetector()
-    monkeypatch.setattr(autocrop, "get_detection", lambda _: live_detection.Detection())
+    monkeypatch.setattr(autocrop, "get_detection", lambda _, **kwargs: live_detection.Detection())
     assert detector.detect(Path("x.cr3"), Path("x.cr3"), (10, 10), want_ball=True) is None
 
-    def unavailable(*_: object) -> None:
+    def unavailable(*_: object, **kwargs: object) -> None:
         raise live_detection.DetectionUnavailableError
 
-    monkeypatch.setattr(autocrop, "get_detection", lambda _: None)
+    monkeypatch.setattr(autocrop, "get_detection", lambda _, **kwargs: None)
     monkeypatch.setattr(autocrop, "detect_photo", unavailable)
     assert detector.detect(Path("x.cr3"), Path("x.cr3"), (10, 10), want_ball=True) is None
 

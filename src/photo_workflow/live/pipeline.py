@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from itertools import count
 from pathlib import Path
 
+from photo_workflow.editor.ball import BallType
 from photo_workflow.live.api import (
     LiveWarning,
     PermanentStageError,
@@ -220,7 +221,10 @@ class LivePipeline:
 
     def _autocrop_flags(self) -> list:
         ratios, ball, force = _autocrop_options(self.settings)
-        return [list(ratios), ball, force]
+        flags = [list(ratios), ball, force]
+        if self.settings.ball_type != BallType.VOLLEYBALL:
+            flags.append(self.settings.ball_type.value)
+        return flags
 
     def _save_state(self) -> None:
         """Write finished progress next to the photos so a restart resumes where it left off."""
@@ -379,6 +383,9 @@ class LivePipeline:
             if _lighting_options(previous) != _lighting_options(settings):
                 for photo in self._state.images:
                     self._invalidate(photo, StageId.LIGHTING, include_self=True)
+            if previous.ball_type != settings.ball_type:
+                for photo in self._state.images:
+                    self._invalidate(photo, StageId.MASK, include_self=True)
             if _autocrop_options(previous) != _autocrop_options(settings):
                 for photo in self._state.images:
                     self._invalidate(photo, StageId.AUTOCROP, include_self=True)

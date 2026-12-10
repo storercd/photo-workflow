@@ -11,6 +11,7 @@ import keyring
 from keyring.errors import KeyringError
 from PySide6.QtCore import QSettings
 
+from photo_workflow.editor.ball import BallType
 from photo_workflow.editor.lighting import MAX_KELVIN, MIN_KELVIN
 from photo_workflow.editor.model import parse_aspect_ratios
 from photo_workflow.live.layout import LiveLayout, default_live_folder
@@ -87,6 +88,7 @@ class LiveSettings:
     color_temperature: float | None = None
     autocrop_force: bool = False
     autocrop_ball: bool = False
+    ball_type: BallType = BallType.VOLLEYBALL
     idle_processing: bool = False
     follow_latest: bool = False
     idle_delay_seconds: float = DEFAULT_IDLE_DELAY_SECONDS
@@ -166,6 +168,11 @@ def load_live_settings(
     )
     ratio_text = settings.value("live/autocrop_ratios", "", type=str)
     ratios = tuple(part.strip() for part in ratio_text.split(",") if part.strip())
+    try:
+        ball_type = BallType(settings.value("ball_type", BallType.VOLLEYBALL.value, type=str))
+    except ValueError:
+        LOGGER.warning("Invalid stored ball type; using volleyball")
+        ball_type = BallType.VOLLEYBALL
     loaded = LiveSettings(
         folder=settings.value("live/folder", "", type=str),
         enabled=enabled,
@@ -186,6 +193,7 @@ def load_live_settings(
         color_temperature=settings.value("live/color_temperature", 0.0, type=float) or None,
         autocrop_force=settings.value("live/autocrop_force", False, type=bool),
         autocrop_ball=settings.value("live/autocrop_ball", False, type=bool),
+        ball_type=ball_type,
         idle_processing=settings.value("live/idle_processing", False, type=bool),
         follow_latest=settings.value("live/follow_latest", False, type=bool),
         idle_delay_seconds=settings.value(
@@ -230,6 +238,7 @@ def save_live_settings(
     settings.setValue("live/color_temperature", live.color_temperature or 0.0)
     settings.setValue("live/autocrop_force", live.autocrop_force)
     settings.setValue("live/autocrop_ball", live.autocrop_ball)
+    settings.setValue("ball_type", live.ball_type.value)
     settings.setValue("live/idle_processing", live.idle_processing)
     settings.setValue("live/follow_latest", live.follow_latest)
     settings.setValue("live/idle_delay_seconds", live.idle_delay_seconds)

@@ -1,8 +1,9 @@
-"""Volleyball candidates found with Hough circles plus a panel-colour check."""
+"""Sport-specific ball candidates found with Hough circles and colour checks."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import StrEnum
 from math import ceil
 
 import cv2
@@ -23,6 +24,14 @@ DEFAULT_SENSITIVITY = SENSITIVITY_MEDIUM
 # Minimum share of the circle that must be (white, green, dark) at the low, medium, and
 # high sensitivity anchors. Dark panels are what separate a ball from pale shoes and signs.
 COLOR_SHARE_MINIMUMS = ((0.12, 0.08, 0.12), (0.10, 0.05, 0.10), (0.06, 0.04, 0.05))
+BASKETBALL_MAX_RADIUS_FRACTION = 0.045
+
+
+class BallType(StrEnum):
+    """Available ball colour and size profiles."""
+
+    VOLLEYBALL = "volleyball"
+    BASKETBALL = "basketball"
 
 
 def color_share_minimums(sensitivity: int) -> tuple[float, float, float]:
@@ -54,38 +63,33 @@ def detect_ball_candidates(
     *,
     max_candidates: int = 3,
     sensitivity: int = DEFAULT_SENSITIVITY,
+    ball_type: BallType = BallType.VOLLEYBALL,
 ) -> list[BallCandidate]:
     """
-    Find round regions whose colours look like a green, white, and dark volleyball.
+    Find round regions matching the selected ball's colour and size profile.
 
     Higher sensitivity (0 to 100) accepts paler or shadier balls but admits more false hits.
 
     Returns:
-        Colour-verified circles ordered from strongest Hough support.
+        Colour-verified circles, ordered by Hough support for volleyball and orange
+        contrast for basketball.
     """
     if image.ndim != 3 or image.shape[2] != 3 or image.size == 0:
         return []
-    height, width = image.shape[:2]
+    width = image.shape[1]
     scale = min(1.0, WORKING_WIDTH / width)
     small = cv2.resize(image, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
     gray = cv2.GaussianBlur(cv2.cvtColor(small, cv2.COLOR_RGB2GRAY), (5, 5), 1.5)
     small_width = small.shape[1]
-    circles = cv2.HoughCircles(
-        gray,
-        cv2.HOUGH_GRADIENT,
-        dp=1.2,
-        minDist=max(1.0, MIN_DISTANCE_FRACTION * small_width),
-        param1=HOUGH_PARAM1,
-        param2=HOUGH_PARAM2,
-        minRadius=max(1, int(MIN_RADIUS_FRACTION * small_width)),
-        maxRadius=max(2, int(MAX_RADIUS_FRACTION * small_width)),
-    )
-    if circles is None:
+    found_circles = _hough_circles(gray, small_width, ball_type)
+    if not found_circles:
         return []
     hsv = cv2.cvtColor(small, cv2.COLOR_RGB2HSV)
+    if ball_type == BallType.BASKETBALL:
+        return _basketball_candidates(hsv, found_circles, sensitivity, max_candidates)
     minimums = color_share_minimums(sensitivity)
     candidates: list[BallCandidate] = []
-    for x, y, radius in circles[0]:
+    for x, y, radius in found_circles:
         if _looks_like_ball(hsv, float(x), float(y), float(radius), minimums):
             candidates.append(
                 BallCandidate(
@@ -97,6 +101,101 @@ def detect_ball_candidates(
             if len(candidates) == max_candidates:
                 break
     return candidates
+
+
+def _hough_circles(
+    gray: NDArray[np.uint8], width: int, ball_type: BallType
+) -> list[tuple[float, float, float]]:
+    """
+    Search the profile's radius ranges without changing volleyball's Hough parameters.
+
+    Returns:
+        Circle centers and radii in working-image pixels.
+    """
+    radius_ranges = [(MIN_RADIUS_FRACTION, MAX_RADIUS_FRACTION)]
+    if ball_type == BallType.BASKETBALL:
+        # Separate searches keep larger background circles from suppressing smaller balls.
+        radius_ranges.append((MAX_RADIUS_FRACTION, BASKETBALL_MAX_RADIUS_FRACTION))
+    circles: list[tuple[float, float, float]] = []
+    for minimum, maximum in radius_ranges:
+        found = cv2.HoughCircles(
+            gray,
+            cv2.HOUGH_GRADIENT,
+            dp=1.2,
+            minDist=max(1.0, MIN_DISTANCE_FRACTION * width),
+            param1=HOUGH_PARAM1,
+            param2=HOUGH_PARAM2,
+            minRadius=max(1, int(minimum * width)),
+            maxRadius=max(2, int(maximum * width)),
+        )
+        if found is not None:
+            circles.extend((float(x), float(y), float(r)) for x, y, r in found[0])
+    return circles
+
+
+def _basketball_candidates(
+    hsv: NDArray[np.uint8],
+    circles: list[tuple[float, float, float]],
+    sensitivity: int,
+    max_candidates: int,
+) -> list[BallCandidate]:
+    """
+    Rank orange circles and suppress overlapping results from the two radius searches.
+
+    Returns:
+        Up to `max_candidates` normalized basketball candidates.
+    """
+    height, width = hsv.shape[:2]
+    scored: list[tuple[float, BallCandidate]] = []
+    for x, y, radius in circles:
+        score = _basketball_score(hsv, x, y, radius, sensitivity)
+        if score is not None:
+            scored.append((score, BallCandidate(x / width, y / height, radius / width)))
+    scored.sort(key=lambda item: item[0], reverse=True)
+    candidates: list[BallCandidate] = []
+    for _, candidate in scored:
+        if any(
+            np.hypot(
+                candidate.center_x - previous.center_x,
+                (candidate.center_y - previous.center_y) * height / width,
+            )
+            < max(candidate.radius, previous.radius)
+            for previous in candidates
+        ):
+            continue
+        candidates.append(candidate)
+        if len(candidates) == max_candidates:
+            break
+    return candidates
+
+
+def _basketball_score(
+    hsv: NDArray[np.uint8], cx: float, cy: float, radius: float, sensitivity: int
+) -> float | None:
+    """
+    Score orange discs that stand out from their surroundings, excluding wooden floors.
+
+    Returns:
+        Colour support, or `None` when the circle does not resemble a basketball.
+    """
+    height, width = hsv.shape[:2]
+    reach = int(ceil(radius * 1.5))
+    x0, x1 = max(0, int(cx) - reach), min(width, int(cx) + reach + 1)
+    y0, y1 = max(0, int(cy) - reach), min(height, int(cy) + reach + 1)
+    yy, xx = np.mgrid[y0:y1, x0:x1]
+    distance = (xx - cx) ** 2 + (yy - cy) ** 2
+    disc = distance <= radius**2
+    surround = (distance > (radius * 1.1) ** 2) & (distance <= (radius * 1.5) ** 2)
+    if not disc.any() or not surround.any():
+        return None
+    hue, sat, val = (hsv[y0:y1, x0:x1, i] for i in range(3))
+    orange = (hue >= 3) & (hue <= 25) & (sat >= 80) & (val >= 50)
+    share = float(orange[disc].mean())
+    background = float(orange[surround].mean())
+    minimum = 0.60 - 0.002 * min(max(sensitivity, 0), 100)
+    if share < minimum or share - background < 0.1:
+        return None
+    return share - background
 
 
 def _looks_like_ball(

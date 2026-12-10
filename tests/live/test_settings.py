@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 from PySide6.QtCore import QSettings
 
+from photo_workflow.editor.ball import BallType
 from photo_workflow.live.api import StageRegistry
 from photo_workflow.live.features import load_features
 from photo_workflow.live.ingest import rename_arrival
@@ -93,6 +94,7 @@ def test_settings_round_trip_keeps_secrets_out_of_plain_settings(tmp_path: Path)
         color_temperature=4200.0,
         autocrop_force=True,
         autocrop_ball=True,
+        ball_type=BallType.BASKETBALL,
     ).with_enabled(StageId.DENOISE, True)
 
     save_live_settings(store, live, secrets)
@@ -110,6 +112,14 @@ def test_invalid_stored_ratios_fall_back_to_defaults(tmp_path: Path) -> None:
     loaded = load_live_settings(store, MemorySecrets())
 
     assert loaded.autocrop_ratios == LiveSettings().autocrop_ratios
+
+
+def test_invalid_ball_type_falls_back_with_warning(tmp_path: Path, caplog) -> None:
+    """Unknown saved profiles do not prevent opening the editor."""
+    store = make_settings(tmp_path)
+    store.setValue("ball_type", "unknown")
+    assert load_live_settings(store, MemorySecrets()).ball_type == BallType.VOLLEYBALL
+    assert "Invalid stored ball type" in caplog.text
 
 
 def test_validate_rejects_bad_port_and_empty_ratios() -> None:

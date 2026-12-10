@@ -79,6 +79,7 @@ from photo_workflow.editor.ball import (
     SENSITIVITY_LOW,
     SENSITIVITY_MEDIUM,
     BallCandidate,
+    BallType,
     detect_ball_candidates,
 )
 from photo_workflow.editor.horizon import (
@@ -202,7 +203,7 @@ class WorkerSignals(QObject):
     finished = Signal(str)
     saved = Signal(str, int, object, float, str)
     horizon = Signal(str, object, str, bool)
-    ball = Signal(str, object, int, int)
+    ball = Signal(str, object, int, int, str)
     ratings = Signal(int, object, str)
     rating_progress = Signal(int, int, int)
     label_saved = Signal(str, object, str)
@@ -626,23 +627,31 @@ class HorizonAnalysisTask(QRunnable):
 class BallDetectionTask(QRunnable):
     """Find ball candidates in a preview without blocking the interface."""
 
-    def __init__(self, raw_path: Path, image: QImage, sensitivity: int) -> None:
+    def __init__(
+        self, raw_path: Path, image: QImage, sensitivity: int,
+        ball_type: BallType = BallType.VOLLEYBALL,
+    ) -> None:
         """Initialize a job with an immutable preview snapshot."""
         super().__init__()
         self.raw_path = raw_path
         self.image = image.copy()
         self.sensitivity = sensitivity
+        self.ball_type = ball_type
         self.signals = WorkerSignals()
 
     def run(self) -> None:
         """Detect candidates, reporting none if analysis fails."""
         try:
             candidates = detect_ball_candidates(
-                qimage_to_rgb_array(self.image), sensitivity=self.sensitivity
+                qimage_to_rgb_array(self.image), sensitivity=self.sensitivity,
+                ball_type=self.ball_type,
             )
         except Exception:
             candidates = []
-        self.signals.ball.emit(str(self.raw_path), candidates, self.image.width(), self.sensitivity)
+        self.signals.ball.emit(
+            str(self.raw_path), candidates, self.image.width(), self.sensitivity,
+            self.ball_type.value,
+        )
 
 
 class PhotoLabelSaveTask(QRunnable):
@@ -882,8 +891,8 @@ class CropWindow(QMainWindow):
         self._active_load_tasks: dict[Path, PhotoLoadTask] = {}
         self._active_rating_tasks: dict[int, RatingScanTask] = {}
         self._active_horizon_tasks: dict[Path, HorizonAnalysisTask] = {}
-        self._active_ball_tasks: dict[Path, tuple[int, int]] = {}
-        self._ball_cache: dict[tuple[Path, int, int], tuple[BallCandidate, ...]] = {}
+        self._active_ball_tasks: dict[Path, tuple[int, int, BallType]] = {}
+        self._ball_cache: dict[tuple[Path, int, int, BallType], tuple[BallCandidate, ...]] = {}
         self._active_save_tasks: dict[int, PhotoSaveTask] = {}
         self._loading: set[Path] = set()
         self._queued_loads: set[Path] = set()
@@ -1195,7 +1204,8 @@ class CropWindow(QMainWindow):
         self.ball_button.setIcon(toolbar_icons.ball_icon())
         self.ball_button.setToolTip(
             f"Detect ball ({key_hint(BALL_DETECTION_KEY)}); "
-            "right-click for ring color and sensitivity"
+            f"{self._live_settings.ball_type.value}; "
+            "right-click for ball type, ring color and sensitivity"
         )
         self.ball_button.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.ball_button.setAccessibleName("Detect ball")
@@ -2209,11 +2219,11 @@ class CropWindow(QMainWindow):
             self._live.start()
         return self._live
 
-    def _apply_live_settings(self, live: LiveSettings) -> None:
+    def _apply_live_settings(self, live: LiveSettings, *, persist: bool = True) -> None:
         """Persist new Live settings; a changed folder restarts the pipeline."""
         folder_changed = live.folder != self._live_settings.folder
         self._live_settings = live
-        if self._settings is not None:
+        if persist and self._settings is not None:
             save_live_settings(self._settings, live)
         self.live_dock.panel.set_enabled_stages(live)
         if self._live is None:
@@ -2858,7 +2868,7 @@ class CropWindow(QMainWindow):
         if image is None or image.isNull():
             self.view.set_ball_candidates(())
             return
-        key = (path, image.width(), self._ball_sensitivity)
+        key = (path, image.width(), self._ball_sensitivity, self._live_settings.ball_type)
         cached = self._ball_cache.get(key)
         if cached is not None:
             self.view.set_ball_candidates(cached)
@@ -2866,19 +2876,25 @@ class CropWindow(QMainWindow):
         self.view.set_ball_candidates(())
         if self._active_ball_tasks.get(path) == key[1:]:
             return
-        task = BallDetectionTask(path, image, self._ball_sensitivity)
+        task = BallDetectionTask(
+            path, image, self._ball_sensitivity, self._live_settings.ball_type
+        )
         task.signals.ball.connect(self._ball_detection_finished)
         self._active_ball_tasks[path] = key[1:]
         self._load_pool.start(task)
 
     def _ball_detection_finished(
-        self, path_text: str, candidates: list[BallCandidate], width: int, sensitivity: int
+        self, path_text: str, candidates: list[BallCandidate], width: int, sensitivity: int,
+        ball_type_text: str,
     ) -> None:
         """Cache results and display them if still relevant."""
         path = Path(path_text)
-        if self._active_ball_tasks.get(path) == (width, sensitivity):
+        ball_type = BallType(ball_type_text)
+        if ball_type != self._live_settings.ball_type:
+            return
+        if self._active_ball_tasks.get(path) == (width, sensitivity, ball_type):
             self._active_ball_tasks.pop(path, None)
-        self._ball_cache[(path, width, sensitivity)] = tuple(candidates)
+        self._ball_cache[(path, width, sensitivity, ball_type)] = tuple(candidates)
         if len(self._ball_cache) > PREVIEW_CACHE_SIZE * 2:
             self._ball_cache.pop(next(iter(self._ball_cache)))
         if path == self._current_path:
@@ -2888,13 +2904,26 @@ class CropWindow(QMainWindow):
         """Run or hide ball detection for the current and subsequent photos."""
         self.ball_button.setToolTip(
             f"{'Hide' if checked else 'Detect'} ball ({key_hint(BALL_DETECTION_KEY)}); "
-            "right-click for ring color and sensitivity"
+            f"{self._live_settings.ball_type.value}; "
+            "right-click for ball type, ring color and sensitivity"
         )
         self._refresh_ball_detection()
 
     def _show_ball_menu(self, position: QPoint) -> None:
-        """Offer ring color, sensitivity presets, and a fine sensitivity slider."""
+        """Offer ball type, ring color, and sensitivity."""
         menu = QMenu(self)
+        menu.addSection("Ball type")
+        group = QActionGroup(menu)
+        group.setExclusive(True)
+        for ball_type in BallType:
+            action = menu.addAction(ball_type.value.title())
+            action.setCheckable(True)
+            action.setChecked(ball_type == self._live_settings.ball_type)
+            group.addAction(action)
+            action.triggered.connect(
+                lambda _checked=False, value=ball_type: self._set_ball_type(value)
+            )
+        menu.addSeparator()
         menu.addAction("Ring color…", self._choose_ball_ring_color)
         menu.addSeparator()
         menu.addSection("Sensitivity")
@@ -2918,6 +2947,17 @@ class CropWindow(QMainWindow):
             action = menu.addAction(label)
             action.triggered.connect(lambda _checked=False, v=level: slider.setValue(v))
         menu.exec(self.ball_button.mapToGlobal(position))
+
+    def _set_ball_type(self, ball_type: BallType) -> None:
+        """Persist the profile and discard results from the previous ball mode."""
+        if ball_type == self._live_settings.ball_type:
+            return
+        self._ball_cache.clear()
+        self._active_ball_tasks.clear()
+        if self._settings is not None:
+            self._settings.setValue("ball_type", ball_type.value)
+        self._apply_live_settings(replace(self._live_settings, ball_type=ball_type), persist=False)
+        self._ball_toggled(self.ball_button.isChecked())
 
     def _set_ball_sensitivity(self, level: int) -> None:
         """Apply and persist the sensitivity, then redo detection for this photo."""

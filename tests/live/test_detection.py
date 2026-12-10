@@ -9,7 +9,7 @@ import cv2
 import numpy as np
 import pytest
 
-from photo_workflow.editor.ball import BallCandidate
+from photo_workflow.editor.ball import BallCandidate, BallType
 from photo_workflow.live import detection
 from photo_workflow.live.detection import (
     BoundingBox,
@@ -128,6 +128,39 @@ def test_cache_is_bounded(monkeypatch: pytest.MonkeyPatch) -> None:
 
     assert get_detection(Path("a")) is None
     assert get_detection(Path("c")) is not None
+
+
+def test_cache_separates_ball_profiles_and_clears_both() -> None:
+    """A volleyball cache hit never prevents detecting a basketball in the same photo."""
+    photo = Path("one.CR3")
+    volleyball = Detection()
+    basketball = Detection(ball=BoundingBox(0.1, 0.2, 0.3, 0.4))
+    store_detection(photo, volleyball)
+    store_detection(photo, basketball, ball_type=BallType.BASKETBALL)
+
+    assert get_detection(photo) is volleyball
+    assert get_detection(photo, ball_type=BallType.BASKETBALL) is basketball
+    clear_detections(photo)
+    assert get_detection(photo) is None
+    assert get_detection(photo, ball_type=BallType.BASKETBALL) is None
+
+
+def test_analyze_image_passes_selected_ball_profile(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Live subject analysis uses the same profile as the editor."""
+    seen = []
+
+    def find_ball(image: np.ndarray, *, max_candidates: int, ball_type: BallType) -> list:
+        seen.append(ball_type)
+        return [BallCandidate(0.5, 0.5, 0.1)]
+
+    monkeypatch.setattr(detection, "detect_ball_candidates", find_ball)
+    result = analyze_image(
+        np.zeros((40, 60, 3), dtype=np.uint8),
+        detector=lambda _rgb: None,
+        ball_type=BallType.BASKETBALL,
+    )
+    assert seen == [BallType.BASKETBALL]
+    assert result.detection.ball is not None
 
 
 def test_detect_photo_runs_once_then_uses_the_cache(tmp_path: Path) -> None:
