@@ -35,6 +35,7 @@ from photo_workflow.editor.app import (
     resolve_drop_path,
     update_saved_crop_cache,
 )
+from photo_workflow.editor.ball import BallCandidate, BallType
 from photo_workflow.editor.horizon import HorizonCandidate
 from photo_workflow.editor.metadata import PhotoMetadata
 from photo_workflow.editor.model import CropRect
@@ -1079,6 +1080,74 @@ def test_ball_ring_color_is_applied_to_view() -> None:
 
     assert window.view._ball_ring_color.name() == "#00ff00"
     window.close()
+    app.quit()
+
+
+def test_ball_menu_selects_profile_and_discards_stale_results(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The right-click profile reaches Live settings and ignores old in-flight work."""
+    app = QApplication.instance() or QApplication([])
+    window = CropWindow()
+    settings = QSettings(str(tmp_path / "ball.ini"), QSettings.Format.IniFormat)
+    window._settings = settings
+    saved = []
+
+    def save(store, live) -> None:
+        saved.append(live)
+        store.setValue("ball_type", live.ball_type.value)
+
+    monkeypatch.setattr(crop_app, "save_live_settings", save)
+    path = Path("ball.CR3")
+    window._ball_cache[(path, 810, 50, BallType.VOLLEYBALL)] = ()
+    window._active_ball_tasks[path] = (810, 50, BallType.VOLLEYBALL)
+
+    class SelectingMenu(crop_app.QMenu):
+        def exec(self, position):
+            actions = {action.text(): action for action in self.actions()}
+            assert actions["Volleyball"].isChecked()
+            assert not actions["Basketball"].isChecked()
+            actions["Basketball"].trigger()
+
+    monkeypatch.setattr(crop_app, "QMenu", SelectingMenu)
+    window._show_ball_menu(QPoint())
+    assert window._live_settings.ball_type == BallType.BASKETBALL
+    assert not saved
+    assert settings.value("ball_type") == "basketball"
+    assert not window._ball_cache and not window._active_ball_tasks
+    assert "basketball" in window.ball_button.toolTip()
+
+    window._ball_detection_finished(
+        str(path), [BallCandidate(0.5, 0.5, 0.02)], 810, 50, "volleyball"
+    )
+    assert not window._ball_cache
+    window._ball_detection_finished(
+        str(path), [BallCandidate(0.5, 0.5, 0.02)], 810, 50, "basketball"
+    )
+    assert (path, 810, 50, BallType.BASKETBALL) in window._ball_cache
+    window.close()
+    app.quit()
+
+
+def test_ball_task_passes_profile_to_detector(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Background detection emits the selected profile so stale results stay identifiable."""
+    app = QApplication.instance() or QApplication([])
+    seen = []
+    results = []
+
+    def detect(image, *, sensitivity, ball_type):
+        seen.append((sensitivity, ball_type))
+        return []
+
+    monkeypatch.setattr(crop_app, "detect_ball_candidates", detect)
+    task = crop_app.BallDetectionTask(
+        Path("ball.CR3"), QImage(100, 80, QImage.Format.Format_RGB32), 75,
+        BallType.BASKETBALL,
+    )
+    task.signals.ball.connect(lambda *args: results.append(args))
+    task.run()
+    assert seen == [(75, BallType.BASKETBALL)]
+    assert results[0][-1] == "basketball"
     app.quit()
 
 

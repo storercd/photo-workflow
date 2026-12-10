@@ -67,8 +67,8 @@ class Mask(StageImplementation):
             The masked intermediate, or a skipped result when no subject was found.
         """
         linear = load_linear_rgb(job.source)
-        analysis = analyze_image(linear_to_srgb8(linear))
-        store_detection(job.photo, analysis.detection)
+        analysis = analyze_image(linear_to_srgb8(linear), ball_type=job.settings.ball_type)
+        store_detection(job.photo, analysis.detection, ball_type=job.settings.ball_type)
         output = job.output_path(suffix=".tif")
         if analysis.mask is None:
             output.unlink(missing_ok=True)

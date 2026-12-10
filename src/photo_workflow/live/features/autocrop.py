@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
+from photo_workflow.editor.ball import BallType
 from photo_workflow.editor.metadata import is_manual_crop, read_photo_metadata, write_photo_crop
 from photo_workflow.editor.model import CropRect, parse_aspect_ratios
 from photo_workflow.live.api import StageImplementation, StageJob, StageRegistry, StageResult
@@ -69,6 +70,10 @@ class Detector(Protocol):
 class SharedDetector:
     """Uses the cached `live.detection` result, running the detector when it is missing."""
 
+    def __init__(self, ball_type: BallType = BallType.VOLLEYBALL) -> None:
+        """Use the selected ball profile for both cached and fresh detections."""
+        self._ball_type = ball_type
+
     def detect(
         self, photo: Path, source: Path, size: tuple[int, int], *, want_ball: bool
     ) -> Detection | None:
@@ -79,7 +84,9 @@ class SharedDetector:
             The detection, or `None` when no subject was found or detection is unavailable.
         """
         try:
-            found = get_detection(photo) or detect_photo(photo, source)
+            found = get_detection(photo, ball_type=self._ball_type) or detect_photo(
+                photo, source, ball_type=self._ball_type
+            )
         except DetectionUnavailableError:
             LOGGER.warning("no subject detector available; automatic crop skips %s", photo.name)
             return None
@@ -120,7 +127,9 @@ class AutoCrop(StageImplementation):
         settings = job.settings
         xmp_path = job.photo.with_suffix(".xmp")
         metadata = read_photo_metadata(job.photo, xmp_path)
-        detector = self._detector if self._detector is not None else SharedDetector()
+        detector = (
+            self._detector if self._detector is not None else SharedDetector(settings.ball_type)
+        )
         detection = detector.detect(
             job.photo,
             job.source,

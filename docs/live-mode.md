@@ -136,8 +136,17 @@ LibRaw via `rawpy`: camera white balance, no tone curve, cropped to the active a
   `auto_lighting` (default on) and `color_temperature` (Kelvin override, default none).
 
 `live/detection.py` is the shared detection API: Mask publishes normalized subject (and ball)
-boxes per photo; Automatic Cropping calls `get_detection(photo)` or
-`detect_photo(photo, source)` (detects and caches when missing).
+boxes per photo and ball type; Automatic Cropping calls `get_detection(photo, ball_type=...)` or
+`detect_photo(photo, source, ball_type=...)` (detects and caches when missing).
+
+Right-click the editor's **Ball** button to select **Volleyball** (the default) or
+**Basketball**, alongside ring color and sensitivity. The selection persists and also
+controls ball detection for Mask and Automatic Cropping. Changing it clears the editor's
+ball results and invalidates Mask and downstream Live outputs. Volleyball retains its
+green/white/dark panel check and original circle sizes; basketball looks for orange circles
+contrasting with their surroundings and searches a larger size range. This is a heuristic,
+not a trained sports detector: occluded balls can be missed and similarly colored round
+objects can produce false positives.
 ## Quick and full lighting
 
 Lighting is two stages. **Lighting (quick)** tones the image in seconds and writes
@@ -167,7 +176,8 @@ automatic crop*; changing either (or the ratios) re-runs AutoCrop on every photo
   the sidecar is marked `auto`, and white with "Manual crop" otherwise. Any edit (crop or
   angle) saves as manual, so the frame flips to manual at once.
 - **Detection:** the stage uses a `Detector`. The default (`SharedDetector`) reads
-  `live.detection.get_detection(photo)` (cached by Mask) or runs `detect_photo(photo, source)`
+  `live.detection.get_detection(photo, ball_type=...)` (cached by Mask) or runs
+  `detect_photo(photo, source, ball_type=...)`
   on the best source, and converts the normalized boxes to pixels of the photo's displayed
   size with `BoundingBox.to_pixels`. The ball is only used with the ball option; direction is
   unknown (0). With no subject, or no detection backend, the stage skips with a warning and

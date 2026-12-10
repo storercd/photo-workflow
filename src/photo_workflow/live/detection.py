@@ -16,7 +16,8 @@ Typical use::
 All boxes are normalized (0 to 1) in the upright, display-oriented image, the same frame
 the editor's Crop mode uses, so they are independent of the resolution of whichever
 pipeline output (RAW, intermediate or JPEG) the caller loaded. The cache is keyed by the
-photo's path (the renamed original in `input/`), is held in memory, and is thread safe.
+photo's path (the renamed original in `input/`) and ball type. It is held in memory and
+is thread safe.
 Subject detection uses Apple's Vision framework (macOS only); the ball uses the editor's
 existing Hough-circle detector.
 """
@@ -33,7 +34,7 @@ import cv2
 import numpy as np
 from numpy.typing import NDArray
 
-from photo_workflow.editor.ball import detect_ball_candidates
+from photo_workflow.editor.ball import BallType, detect_ball_candidates
 from photo_workflow.live.imaging import load_srgb8
 
 try:
@@ -132,11 +133,11 @@ class SubjectAnalysis:
     mask: NDArray[np.float32] | None = None
 
 
-_CACHE: OrderedDict[str, Detection] = OrderedDict()
+_CACHE: OrderedDict[tuple[str, BallType], Detection] = OrderedDict()
 _LOCK = threading.Lock()
 
 
-def get_detection(photo: Path) -> Detection | None:
+def get_detection(photo: Path, *, ball_type: BallType = BallType.VOLLEYBALL) -> Detection | None:
     """
     Return the cached detection for a photo.
 
@@ -144,17 +145,21 @@ def get_detection(photo: Path) -> Detection | None:
         The detection stored by the Mask stage (or `detect_photo`), else `None`.
     """
     with _LOCK:
-        detection = _CACHE.get(str(photo))
+        key = (str(photo), ball_type)
+        detection = _CACHE.get(key)
         if detection is not None:
-            _CACHE.move_to_end(str(photo))
+            _CACHE.move_to_end(key)
         return detection
 
 
-def store_detection(photo: Path, detection: Detection) -> None:
+def store_detection(
+    photo: Path, detection: Detection, *, ball_type: BallType = BallType.VOLLEYBALL
+) -> None:
     """Cache a photo's detection, replacing any earlier one."""
     with _LOCK:
-        _CACHE[str(photo)] = detection
-        _CACHE.move_to_end(str(photo))
+        key = (str(photo), ball_type)
+        _CACHE[key] = detection
+        _CACHE.move_to_end(key)
         while len(_CACHE) > CACHE_SIZE:
             _CACHE.popitem(last=False)
 
@@ -165,7 +170,9 @@ def clear_detections(photo: Path | None = None) -> None:
         if photo is None:
             _CACHE.clear()
         else:
-            _CACHE.pop(str(photo), None)
+            for key in list(_CACHE):
+                if key[0] == str(photo):
+                    _CACHE.pop(key)
 
 
 def detect_photo(
@@ -173,6 +180,7 @@ def detect_photo(
     source: Path | None = None,
     *,
     detector: SubjectDetector | None = None,
+    ball_type: BallType = BallType.VOLLEYBALL,
 ) -> Detection:
     """
     Return the photo's detection, running (and caching) it when it is not cached yet.
@@ -181,20 +189,26 @@ def detect_photo(
         photo: The renamed original, used as the cache key.
         source: The image to analyze (any pipeline output); defaults to `photo`.
         detector: Overrides the subject-detection backend.
+        ball_type: The ball colour and size profile.
 
     Returns:
         The detection; `subject` is `None` when nothing was found.
     """
-    cached = get_detection(photo)
+    cached = get_detection(photo, ball_type=ball_type)
     if cached is not None:
         return cached
-    detection = analyze_image(load_srgb8(source or photo), detector=detector).detection
-    store_detection(photo, detection)
+    detection = analyze_image(
+        load_srgb8(source or photo), detector=detector, ball_type=ball_type
+    ).detection
+    store_detection(photo, detection, ball_type=ball_type)
     return detection
 
 
 def analyze_image(
-    rgb: NDArray[np.uint8], *, detector: SubjectDetector | None = None
+    rgb: NDArray[np.uint8],
+    *,
+    detector: SubjectDetector | None = None,
+    ball_type: BallType = BallType.VOLLEYBALL,
 ) -> SubjectAnalysis:
     """
     Find the main subject and the ball in an upright 8-bit RGB image.
@@ -210,7 +224,7 @@ def analyze_image(
     subject = None if mask is None else _mask_box(mask)
     if subject is None:
         mask = None
-    return SubjectAnalysis(Detection(subject, _find_ball(small)), mask)
+    return SubjectAnalysis(Detection(subject, _find_ball(small, ball_type)), mask)
 
 
 def detect_subject_mask(rgb: NDArray[np.uint8]) -> NDArray[np.float32] | None:
@@ -330,9 +344,11 @@ def _mask_box(mask: NDArray[np.float32]) -> BoundingBox | None:
     )
 
 
-def _find_ball(rgb: NDArray[np.uint8]) -> BoundingBox | None:
+def _find_ball(
+    rgb: NDArray[np.uint8], ball_type: BallType = BallType.VOLLEYBALL
+) -> BoundingBox | None:
     """Return the box of the most convincing ball candidate, if any."""
-    candidates = detect_ball_candidates(rgb, max_candidates=1)
+    candidates = detect_ball_candidates(rgb, max_candidates=1, ball_type=ball_type)
     if not candidates:
         return None
     height, width = rgb.shape[:2]
